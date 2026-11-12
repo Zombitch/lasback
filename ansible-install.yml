@@ -66,5 +66,9 @@
         MONGO_URI: "{{ mongoURI }}"
         SESSION_SECRET: "{{ sessionSecret }}"
         JWT_SECRET: "{{ jwtSecret }}"
+        TOTP_SETUP_TOKEN: "{{ totpSetupToken }}"
+        ADMIN_USERNAMES: "{{ adminUsernames }}"
+        PASSKEY_RP_ID: "{{ passkeyRpId }}"
+        PASSKEY_ORIGINS: "{{ passkeyOrigins }}"
       networks:
         - name: "{{ network }}"

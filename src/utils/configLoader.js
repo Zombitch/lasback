@@ -25,10 +25,17 @@ function getSecret(envName) {
   if (isProd) {
     throw new Error(
       `${envName} must be set in production. ` +
-        'Generate one with: node -e "console.log(require(\'crypto\').randomBytes(32).toString(\'hex\'))"',
+        "Generate one with: node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\"",
     );
   }
   return crypto.randomBytes(32).toString('hex');
+}
+
+function parseList(name, { required }) {
+  return (getEnvVar(name, { required }) || '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
 }
 
 export const config = {
@@ -37,16 +44,18 @@ export const config = {
   isDev: env === 'development',
   port: parseInt(getEnvVar('PORT', { required: false }) || '4000', 10),
 
-  corsAllowedOrigins: (getEnvVar('CORS_ALLOWED_ORIGINS', {
-    required: false,
-  }) || '')
+  corsAllowedOrigins: (
+    getEnvVar('CORS_ALLOWED_ORIGINS', {
+      required: false,
+    }) || ''
+  )
     .split(',')
-    .map(o => o.trim())
+    .map((o) => o.trim())
     .filter(Boolean),
 
   apiKeys: getEnvVar('API_KEYS', { required: false })
     .split(',')
-    .map(k => k.trim())
+    .map((k) => k.trim())
     .filter(Boolean),
 
   /**
@@ -56,13 +65,21 @@ export const config = {
    */
   adminUsernames: (getEnvVar('ADMIN_USERNAMES', { required: false }) || '')
     .split(',')
-    .map(u => u.trim())
+    .map((u) => u.trim())
     .filter(Boolean),
 
   sessionSecret: getSecret('SESSION_SECRET'),
   jwtSecret: getSecret('JWT_SECRET'),
 
-  jwtExpiresIn: getEnvVar('JWT_EXPIRES_IN', { required: false }) || '7d',
+  /** Fixed claims binding access tokens to this app; enforced on verify. */
+  jwtIssuer: 'las-back',
+  jwtAudience: 'las-back-players',
+
+  jwtExpiresIn: getEnvVar('JWT_EXPIRES_IN', { required: false }) || '15m',
+
+  /** Lifetime of the opaque refresh token issued with each access token (days, fractions allowed). */
+  refreshTokenTtlDays:
+    parseFloat(getEnvVar('REFRESH_TOKEN_TTL_DAYS', { required: false }) || '1') || 1,
 
   /**
    * One-time bootstrap token required to complete initial TOTP enrollment
@@ -76,4 +93,22 @@ export const config = {
   totpSetupToken: isProd
     ? getEnvVar('TOTP_SETUP_TOKEN')
     : getEnvVar('TOTP_SETUP_TOKEN', { required: false }) || null,
+
+  /**
+   * WebAuthn relying party for the admin passkey. The back office is the
+   * only client. Production must name the real site; an origin that does
+   * not match fails verification. Development defaults to localhost.
+   */
+  passkeyRpId: isProd
+    ? getEnvVar('PASSKEY_RP_ID')
+    : getEnvVar('PASSKEY_RP_ID', { required: false }) || 'localhost',
+  passkeyRpName: getEnvVar('PASSKEY_RP_NAME', { required: false }) || 'Lux Anima Studio',
+  passkeyOrigins: parseList(
+    'PASSKEY_ORIGINS',
+    isProd ? { required: true } : { required: false },
+  ),
 };
+
+if (config.passkeyOrigins.length === 0) {
+  config.passkeyOrigins.push(`http://localhost:${config.port}`);
+}

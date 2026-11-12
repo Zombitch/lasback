@@ -5,6 +5,7 @@ import {
   getLatestSave,
   listVersions,
   getVersion,
+  deleteSlot,
 } from './saves.controller.js';
 
 /**
@@ -25,11 +26,12 @@ const saveWriteLimiter = rateLimit({
 const router = Router();
 
 /**
- * POST /v1/games/:gameId/saves/:slotKey
- * Create a new save version.
+ * POST /v1/games/:gameId/saves/:slotKey?
+ * Create a new save version. If slotKey is omitted, a new slot is created
+ * with a generated UUID, returned as `slotKey`.
  * Requires: x-api-key + Authorization: Bearer <jwt>
  */
-router.post('/:gameId/saves/:slotKey', saveWriteLimiter, createSave);
+router.post('/:gameId/saves{/:slotKey}', saveWriteLimiter, createSave);
 
 /**
  * GET /v1/games/:gameId/saves/:slotKey/latest
@@ -48,5 +50,11 @@ router.get('/:gameId/saves/:slotKey', listVersions);
  * Get a specific version (full payload).
  */
 router.get('/:gameId/saves/:slotKey/:version', getVersion);
+
+/**
+ * DELETE /v1/games/:gameId/saves/:slotKey
+ * Delete a slot and all its versions (owner only, via JWT playerId).
+ */
+router.delete('/:gameId/saves/:slotKey', saveWriteLimiter, deleteSlot);
 
 export default router;

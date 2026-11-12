@@ -8,6 +8,7 @@ import compression from 'compression';
 import hpp from 'hpp';
 import pinoHttp from 'pino-http';
 import session from 'express-session';
+import MongoStore from 'connect-mongo';
 
 import { config } from './utils/configLoader.js';
 import { logger } from './utils/logger.js';
@@ -16,13 +17,15 @@ import { notFoundHandler } from './middlewares/notFound.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { apiKeyAuth } from './middlewares/apiKeyAuth.js';
 import { checkOriginAllowed } from './middlewares/checkOriginAllowed.js';
-import { totpAuth } from './middlewares/totpAuth.js';
+import { adminAuth } from './middlewares/adminAuth.js';
 import { playerAuth } from './middlewares/playerAuth.js';
+import { adminCookieName, adminCookieOptions } from './utils/adminSession.js';
 
 import healthRouter from './routes/health/health.route.js';
 import homeRouter from './routes/home/home.route.js';
 import dashboardRouter from './routes/dashboard/dashboard.route.js';
 import totpRouter from './routes/totp/totp.route.js';
+import passkeyRouter from './routes/passkey/passkey.route.js';
 import visitRouter from './routes/visit/visit.route.js';
 import analyticsRouter from './routes/analytics/analytics.route.js';
 import rankRouter from './routes/rank/rank.route.js';
@@ -50,13 +53,14 @@ app.set('views', [
   path.join(__dirname, 'routes/home'),
   path.join(__dirname, 'routes/dashboard'),
   path.join(__dirname, 'routes/totp'),
+  path.join(__dirname, 'routes/passkey'),
   path.join(__dirname, 'routes/cloud-save'),
   path.join(__dirname, 'routes/feature-interruptor'),
 ]);
 
 /**
  * Logging (must be first so we see all requests, even ones that 4xx/5xx early)
- *//*
+ */ /*
 app.use(
   pinoHttp({
     logger,
@@ -100,7 +104,7 @@ app.use(
         formAction: ["'self'"],
       },
     },
-  })
+  }),
 );
 
 /**
@@ -114,7 +118,10 @@ app.use(
       // allow non-browser tools like curl / Postman (no origin header)
       if (!origin) return callback(null, true);
 
-      if (config.corsAllowedOrigins.includes(origin) || config.corsAllowedOrigins.includes("*")) {
+      if (
+        config.corsAllowedOrigins.includes(origin) ||
+        config.corsAllowedOrigins.includes('*')
+      ) {
         return callback(null, true);
       }
 
@@ -124,7 +131,7 @@ app.use(
       return callback(null, false);
     },
     credentials: true,
-  })
+  }),
 );
 
 /**
@@ -188,29 +195,32 @@ app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 app.use(hpp());
 
 /**
- * Session (required for TOTP verification state)
+ * Session (TOTP challenge, passkey challenge, and the admin flag)
  */
 app.use(
   session({
-    name: '__las_sid',
+    name: adminCookieName,
     secret: config.sessionSecret,
     resave: false,
     saveUninitialized: false,
-    cookie: {
-      httpOnly: true,
-      secure: config.isProd,
-      sameSite: 'lax',
-      maxAge: 24 * 60 * 60 * 1000, // 24 h
-    },
-  })
+    store: MongoStore.create({
+      mongoUrl: process.env.MONGO_URI,
+      collectionName: 'sessions',
+      ttl: 24 * 60 * 60,
+      touchAfter: 24 * 60 * 60,
+    }),
+    cookie: adminCookieOptions,
+  }),
 );
 
 /**
  * Routes
  */
 
-// TOTP pages (setup & verify) are public — they handle their own access logic
+// Ceremony pages are public — they handle their own access logic.
+// Passkey is only the back-office login step, same role as TOTP.
 app.use('/totp', totpRouter);
+app.use('/passkey', passkeyRouter);
 
 // Health check (JSON, no view) — no TOTP gate
 app.use('/health', healthRouter);
@@ -221,17 +231,17 @@ app.use('/analytics', apiKeyAuth, checkOriginAllowed, analyticsRouter);
 app.use('/rank', apiKeyAuth, checkOriginAllowed, rankRouter);
 app.use('/feature-interruptor', apiKeyAuth, checkOriginAllowed, featureInterruptorRouter);
 
-// Admin JSON API (TOTP protected)
-app.use('/admin', totpAuth, adminSavesRouter);
-app.use('/admin', totpAuth, adminFeatureInterruptorRouter);
-app.use('/admin', totpAuth, adminRankRouter);
+// Admin JSON API (TOTP + passkey session)
+app.use('/admin', adminAuth, adminSavesRouter);
+app.use('/admin', adminAuth, adminFeatureInterruptorRouter);
+app.use('/admin', adminAuth, adminRankRouter);
 
-// All view routes are protected by TOTP
-app.get('/', totpAuth, homeRouter);
-app.get('/api', totpAuth, homeRouter);
-app.use('/dashboard/saves', totpAuth, dashboardSavesRouter);
-app.use('/dashboard/feature-interruptors', totpAuth, dashboardFeatureInterruptorRouter);
-app.use('/dashboard', totpAuth, dashboardRouter);
+// View routes require both factors. API-key routes above stay without it.
+app.get('/', adminAuth, homeRouter);
+app.get('/api', adminAuth, homeRouter);
+app.use('/dashboard/saves', adminAuth, dashboardSavesRouter);
+app.use('/dashboard/feature-interruptors', adminAuth, dashboardFeatureInterruptorRouter);
+app.use('/dashboard', adminAuth, dashboardRouter);
 
 /**
  * 404 handler (for unmatched routes)

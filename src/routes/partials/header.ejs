@@ -17,5 +17,11 @@
       <span class="topbar-brand-name">Lux Anima Studio</span>
       <span class="topbar-badge">Back Office</span>
     </a>
-    <span class="topbar-env"><%= env %></span>
+    <div class="topbar-actions">
+      <a href="/passkey/register" class="topbar-link">Clé d'accès</a>
+      <span class="topbar-env"><%= env %></span>
+      <form method="POST" action="/passkey/logout" class="logout-form">
+        <button type="submit">Déconnexion</button>
+      </form>
+    </div>
   </div>

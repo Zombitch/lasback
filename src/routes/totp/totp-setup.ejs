@@ -17,41 +17,72 @@
     </div>
 
     <h1>Configuration TOTP</h1>
-    <p class="subtitle">
-      Scannez le QR code ci-dessous avec votre application d'authentification
-      (Google Authenticator, Authy, etc.) puis entrez le code pour activer la protection.
-    </p>
 
-    <div class="qr-wrapper">
-      <img src="<%= qrDataUrl %>" alt="QR Code TOTP" />
-    </div>
+    <% if (needToken) { %>
+      <p class="subtitle">
+        Entrez le jeton de configuration pour initialiser l'authentification.
+        Il ne se transmet pas dans l'adresse de la page.
+      </p>
 
-    <div class="secret-label">Clé secrète (saisie manuelle)</div>
-    <div class="secret-box"><%= secret %></div>
-
-    <% if (typeof error !== 'undefined' && error) { %>
-      <div class="error"><%= error %></div>
-    <% } %>
-
-    <form method="POST" action="/totp/setup" autocomplete="off">
-      <% if (typeof setupToken !== 'undefined' && setupToken) { %>
-        <input type="hidden" name="token" value="<%= setupToken %>" />
+      <% if (typeof error !== 'undefined' && error) { %>
+        <div class="error"><%= error %></div>
       <% } %>
-      <label for="code">Code de vérification</label>
-      <input
-        type="text"
-        id="code"
-        name="code"
-        class="otp-input"
-        placeholder="000000"
-        maxlength="6"
-        pattern="[0-9]{6}"
-        inputmode="numeric"
-        required
-        autofocus
-      />
-      <button type="submit">Activer le TOTP</button>
-    </form>
+
+      <form method="POST" action="/totp/setup" autocomplete="off">
+        <label for="token">Jeton de configuration</label>
+        <input
+          type="password"
+          id="token"
+          name="token"
+          maxlength="200"
+          required
+          autofocus
+        />
+        <button type="submit">Continuer</button>
+      </form>
+    <% } else { %>
+      <p class="subtitle">
+        Scannez le QR code ci-dessous avec votre application d'authentification
+        (Google Authenticator, Authy, etc.) puis entrez le code pour activer la protection.
+      </p>
+
+      <div class="qr-wrapper">
+        <img src="<%= qrDataUrl %>" alt="QR Code TOTP" />
+      </div>
+
+      <div class="secret-label">Clé secrète (saisie manuelle)</div>
+      <div class="secret-box"><%= secret %></div>
+
+      <% if (typeof error !== 'undefined' && error) { %>
+        <div class="error"><%= error %></div>
+      <% } %>
+
+      <form method="POST" action="/totp/setup" autocomplete="off">
+        <label for="username">Nom d'utilisateur</label>
+        <input
+          type="text"
+          id="username"
+          name="username"
+          maxlength="100"
+          value="<%= typeof username !== 'undefined' ? username : '' %>"
+          required
+          autofocus
+        />
+        <label for="code">Code de vérification</label>
+        <input
+          type="text"
+          id="code"
+          name="code"
+          class="otp-input"
+          placeholder="000000"
+          maxlength="6"
+          pattern="[0-9]{6}"
+          inputmode="numeric"
+          required
+        />
+        <button type="submit">Activer le TOTP</button>
+      </form>
+    <% } %>
   </div>
 
 </body>

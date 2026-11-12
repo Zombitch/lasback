@@ -20,7 +20,11 @@ export function playerAuth(req, res, next) {
   const token = authHeader.slice(7);
 
   try {
-    const decoded = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] });
+    const decoded = jwt.verify(token, config.jwtSecret, {
+      algorithms: ['HS256'],
+      issuer: config.jwtIssuer,
+      audience: config.jwtAudience,
+    });
     req.player = { id: decoded.sub, username: decoded.username };
     next();
   } catch {

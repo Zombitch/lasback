@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { register, login } from './auth.controller.js';
+import { register, login, refresh, logout } from './auth.controller.js';
 
 /**
  * Strict rate limiter for auth endpoints to prevent brute-force attacks.
@@ -29,9 +29,23 @@ router.post('/register', register);
 
 /**
  * POST /v1/auth/login
- * Log in and receive a JWT.
+ * Log in and receive an access token + refresh token.
  * Requires: x-api-key header + allowed Origin.
  */
 router.post('/login', login);
+
+/**
+ * POST /v1/auth/refresh
+ * Exchange a refresh token for a new access + refresh token pair.
+ * Requires: x-api-key header + allowed Origin.
+ */
+router.post('/refresh', refresh);
+
+/**
+ * POST /v1/auth/logout
+ * Invalidate the session tied to a refresh token.
+ * Requires: x-api-key header + allowed Origin.
+ */
+router.post('/logout', logout);
 
 export default router;

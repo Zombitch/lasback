@@ -18,11 +18,12 @@ const playerSchema = new mongoose.Schema(
       maxlength: 200,
     },
     passwordHash: { type: String, required: true },
+    // SHA-256 of the current refresh token. One session per player: a new
+    // login replaces it, logout clears it. Excluded from queries by default.
+    refreshTokenHash: { type: String, select: false },
+    refreshTokenExpiresAt: { type: Date, select: false },
   },
   { timestamps: true },
 );
-
-playerSchema.index({ email: 1 });
-playerSchema.index({ username: 1 });
 
 export const Player = mongoose.model('Player', playerSchema);

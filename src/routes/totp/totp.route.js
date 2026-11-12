@@ -3,9 +3,16 @@ import * as OTPAuth from 'otpauth';
 import QRCode from 'qrcode';
 import rateLimit from 'express-rate-limit';
 import { Totp } from './totp.model.js';
+import { AdminPasskey } from '../passkey/passkey.model.js';
 import { logger } from '../../utils/logger.js';
 import { config } from '../../utils/configLoader.js';
 import { timingSafeEqual } from '../../middlewares/apiKeyAuth.js';
+import { canonicalAdminUsername } from '../../utils/adminUser.js';
+import {
+  adminAccessComplete,
+  regenerateSession,
+  saveSession,
+} from '../../utils/adminSession.js';
 
 const router = Router();
 
@@ -23,6 +30,7 @@ const totpLimiter = rateLimit({
 
 const ISSUER = 'LuxAnimaStudio';
 const TOTP_WINDOW = 2; // ±2 time-steps (±60 s) to tolerate clock drift
+const TOTP_PERIOD = 30;
 
 /**
  * Sanitise the 6-digit code coming from the form:
@@ -35,9 +43,108 @@ function sanitizeCode(raw) {
   return raw.trim().replace(/\s/g, '').padStart(6, '0');
 }
 
+function setupTokenOk(provided) {
+  if (!config.totpSetupToken) return true;
+  return timingSafeEqual(
+    config.totpSetupToken,
+    typeof provided === 'string' ? provided : '',
+  );
+}
+
+function totpFor(secretBase32) {
+  const env = process.env.NODE_ENV || 'development';
+  return new OTPAuth.TOTP({
+    issuer: ISSUER,
+    label: env,
+    algorithm: 'SHA1',
+    digits: 6,
+    period: TOTP_PERIOD,
+    secret: OTPAuth.Secret.fromBase32(secretBase32),
+  });
+}
+
+/**
+ * Returns the absolute 30s step the code matched, or null.
+ * `timestamp` is passed in so the step we store is the one validate used.
+ */
+function matchedStep(secretBase32, code) {
+  const timestamp = Date.now();
+  const delta = totpFor(secretBase32).validate({
+    token: code,
+    window: TOTP_WINDOW,
+    timestamp,
+  });
+  if (delta === null) return null;
+  return Math.floor(timestamp / 1000 / TOTP_PERIOD) + delta;
+}
+
+async function consumeStep(id, step) {
+  return Totp.findOneAndUpdate(
+    {
+      _id: id,
+      $or: [
+        { lastAcceptedStep: { $lt: step } },
+        { lastAcceptedStep: { $exists: false } },
+      ],
+    },
+    { $set: { lastAcceptedStep: step } },
+    { new: true },
+  );
+}
+
+/**
+ * Checks the shared admin code and consumes its time step.
+ * A code already used for login cannot be reused to add a passkey, and the reverse.
+ * Returns false for a bad code and for a replay. Callers must not distinguish them.
+ */
+export async function consumeFreshTotpCode(rawCode) {
+  const code = sanitizeCode(rawCode);
+  if (!code) return false;
+  const secrets = await Totp.find();
+  let matched = null;
+  for (const entry of secrets) {
+    const step = matchedStep(entry.secret, code);
+    if (step !== null) {
+      matched = { id: entry._id, step };
+      break;
+    }
+  }
+  if (!matched) return false;
+  return Boolean(await consumeStep(matched.id, matched.step));
+}
+
+async function passkeyNextPath(username) {
+  const count = await AdminPasskey.countDocuments({ adminUsername: username });
+  return count === 0 ? '/passkey/register' : '/passkey/login';
+}
+
+function renderTokenForm(res, { error, status = 200 } = {}) {
+  return res.status(status).render('totp-setup', { needToken: true, error });
+}
+
+async function renderQr(req, res, { error, username = '' } = {}) {
+  let secretBase32 = req.session.pendingTotpSecret;
+  if (!secretBase32) {
+    secretBase32 = new OTPAuth.Secret().base32;
+    req.session.pendingTotpSecret = secretBase32;
+    logger.debug('[TOTP-SETUP] Generated new secret');
+  } else {
+    logger.debug('[TOTP-SETUP] Reusing existing pending secret from session');
+  }
+
+  const qrDataUrl = await QRCode.toDataURL(totpFor(secretBase32).toString());
+  return res.render('totp-setup', {
+    needToken: false,
+    qrDataUrl,
+    secret: secretBase32,
+    error,
+    username,
+  });
+}
+
 // ─── GET /totp/setup ────────────────────────────────────────────────────────
-// Show QR code page so the user can register their authenticator app.
-// Blocked if a TOTP secret already exists in DB.
+// Blocked once a TOTP secret exists. The setup token is entered in the form,
+// never read from the query string (that landed in logs, history, Referer).
 router.get('/setup', async (req, res, next) => {
   try {
     const count = await Totp.countDocuments();
@@ -45,52 +152,20 @@ router.get('/setup', async (req, res, next) => {
       return res.redirect('/totp/verify');
     }
 
-    if (config.totpSetupToken && !timingSafeEqual(config.totpSetupToken, typeof req.query.token === 'string' ? req.query.token : '')) {
-      logger.warn('[TOTP-SETUP] Rejected GET /setup: missing/invalid setup token');
-      return res.status(403).send('A valid setup token is required to initialize TOTP. Append ?token=<TOTP_SETUP_TOKEN> to this URL.');
+    if (config.totpSetupToken && !req.session.setupAuthorized) {
+      return renderTokenForm(res);
     }
-
-    // Reuse the pending secret when one already lives in the session,
-    // so a second GET (browser prefetch, favicon, refresh…) does NOT
-    // overwrite the secret the user already scanned.
-    let secret;
-    if (req.session.pendingTotpSecret) {
-      secret = OTPAuth.Secret.fromBase32(req.session.pendingTotpSecret);
-      logger.debug('[TOTP-SETUP] Reusing existing pending secret from session');
-    } else {
-      secret = new OTPAuth.Secret();
-      req.session.pendingTotpSecret = secret.base32;
-      logger.debug('[TOTP-SETUP] Generated new secret');
-    }
-
-    const env = process.env.NODE_ENV || 'development';
-    const totp = new OTPAuth.TOTP({
-      issuer: ISSUER,
-      label: env,
-      algorithm: 'SHA1',
-      digits: 6,
-      period: 30,
-      secret,
-    });
-
-    const otpauthUri = totp.toString();
-    const qrDataUrl = await QRCode.toDataURL(otpauthUri);
 
     logger.info('[TOTP-SETUP] Rendering setup page');
-
-    res.render('totp-setup', {
-      qrDataUrl,
-      secret: secret.base32,
-      setupToken: typeof req.query.token === 'string' ? req.query.token : '',
-    });
+    return renderQr(req, res);
   } catch (err) {
     next(err);
   }
 });
 
 // ─── POST /totp/setup ───────────────────────────────────────────────────────
-// Verify the code entered by the user against the pending secret,
-// then persist the secret in DB.
+// First a token (when configured), then a username + code. Success does not
+// open the back office: it only marks TOTP pending and continues to passkey.
 router.post('/setup', totpLimiter, async (req, res, next) => {
   try {
     const count = await Totp.countDocuments();
@@ -98,63 +173,75 @@ router.post('/setup', totpLimiter, async (req, res, next) => {
       return res.redirect('/totp/verify');
     }
 
-    if (config.totpSetupToken && !timingSafeEqual(config.totpSetupToken, typeof req.body.token === 'string' ? req.body.token : '')) {
-      logger.warn('[TOTP-SETUP] Rejected POST /setup: missing/invalid setup token');
-      return res.status(403).json({ success: false, message: 'A valid setup token is required to initialize TOTP.' });
-    }
+    const rawCode = req.body?.code;
+    const codePresent = typeof rawCode === 'string' && rawCode.trim() !== '';
 
-    const rawCode = req.body.code;
-    const code = sanitizeCode(rawCode);
-    const pendingSecret = req.session.pendingTotpSecret;
-
-    if (!pendingSecret) {
-      logger.warn('[TOTP-SETUP] No pendingTotpSecret in session — redirecting to GET /setup');
+    if (!codePresent) {
+      if (!setupTokenOk(req.body?.token)) {
+        logger.warn('[TOTP-SETUP] Rejected setup token');
+        return renderTokenForm(res, {
+          status: 403,
+          error: 'Jeton de configuration invalide.',
+        });
+      }
+      await regenerateSession(req);
+      if (config.totpSetupToken) req.session.setupAuthorized = true;
+      await saveSession(req);
       return res.redirect('/totp/setup');
     }
 
-    const env = process.env.NODE_ENV || 'development';
-    const reconstructed = OTPAuth.Secret.fromBase32(pendingSecret);
-    const totp = new OTPAuth.TOTP({
-      issuer: ISSUER,
-      label: env,
-      algorithm: 'SHA1',
-      digits: 6,
-      period: 30,
-      secret: reconstructed,
-    });
-
-    const delta = totp.validate({ token: code, window: TOTP_WINDOW });
-
-    logger.info({ delta }, '[TOTP-SETUP] Validation attempt');
-
-    if (delta === null) {
-      // Invalid code — re-generate QR with same secret
-      const otpauthUri = totp.toString();
-      const qrDataUrl = await QRCode.toDataURL(otpauthUri);
-      return res.render('totp-setup', {
-        qrDataUrl,
-        secret: pendingSecret,
-        setupToken: typeof req.body.token === 'string' ? req.body.token : '',
-        error: 'Code invalide. Veuillez réessayer.',
+    if (
+      config.totpSetupToken &&
+      !req.session.setupAuthorized &&
+      !setupTokenOk(req.body?.token)
+    ) {
+      logger.warn('[TOTP-SETUP] Rejected code post without setup token');
+      return renderTokenForm(res, {
+        status: 403,
+        error: 'Jeton de configuration invalide.',
       });
     }
 
-    // Save secret to DB
-    await Totp.create({ label: 'admin', secret: pendingSecret });
+    const pendingSecret = req.session.pendingTotpSecret;
+    if (!pendingSecret) {
+      logger.warn(
+        '[TOTP-SETUP] No pendingTotpSecret in session — redirecting to GET /setup',
+      );
+      return res.redirect('/totp/setup');
+    }
 
-    // Clean up session and mark as verified
-    delete req.session.pendingTotpSecret;
-    req.session.totpVerified = true;
+    const username = canonicalAdminUsername(req.body?.username);
+    const step = matchedStep(pendingSecret, sanitizeCode(rawCode));
+    if (!username || step === null) {
+      logger.warn({ usernameValid: Boolean(username) }, '[TOTP-SETUP] Rejected');
+      return renderQr(req, res, {
+        error: "Nom d'utilisateur ou code invalide. Veuillez réessayer.",
+        username:
+          typeof req.body?.username === 'string' ? req.body.username.slice(0, 100) : '',
+      });
+    }
 
-    res.redirect('/');
+    await Totp.create({
+      label: 'admin',
+      secret: pendingSecret,
+      lastAcceptedStep: step,
+    });
+
+    const keepSetup = req.session.setupAuthorized === true;
+    await regenerateSession(req);
+    req.session.pendingTotp = true;
+    req.session.pendingUsername = username;
+    if (keepSetup) req.session.setupAuthorized = true;
+    await saveSession(req);
+
+    logger.info({ username }, '[TOTP-SETUP] Enrolled, passkey still required');
+    return res.redirect(await passkeyNextPath(username));
   } catch (err) {
     next(err);
   }
 });
 
 // ─── GET /totp/verify ───────────────────────────────────────────────────────
-// Show the TOTP code input form.
-// Only accessible when at least one TOTP exists in DB.
 router.get('/verify', async (req, res, next) => {
   try {
     const count = await Totp.countDocuments();
@@ -162,9 +249,12 @@ router.get('/verify', async (req, res, next) => {
       return res.redirect('/totp/setup');
     }
 
-    // Already verified this session
-    if (req.session && req.session.totpVerified) {
+    if (adminAccessComplete(req.session)) {
       return res.redirect('/');
+    }
+
+    if (req.session?.pendingTotp && req.session?.pendingUsername) {
+      return res.redirect(await passkeyNextPath(req.session.pendingUsername));
     }
 
     res.render('totp-verify', {});
@@ -174,11 +264,9 @@ router.get('/verify', async (req, res, next) => {
 });
 
 // ─── POST /totp/verify ──────────────────────────────────────────────────────
-// Validate the submitted username against the ADMIN_USERNAMES allowlist AND
-// the code against all stored TOTP secrets. Both checks always run — even
-// when the username is already known to be invalid — so a bad username
-// can't be distinguished from a bad code by response timing, and the error
-// message never says which one failed.
+// Username allowlist AND the code. Both checks always run. A matching code
+// is consumed so it cannot be replayed inside the validation window.
+// This does not open the back office; the passkey step does.
 router.post('/verify', totpLimiter, async (req, res, next) => {
   try {
     const count = await Totp.countDocuments();
@@ -186,49 +274,50 @@ router.post('/verify', totpLimiter, async (req, res, next) => {
       return res.redirect('/totp/setup');
     }
 
-    const rawUsername = typeof req.body.username === 'string' ? req.body.username.trim() : '';
-    const usernameValid =
-      rawUsername.length > 0 &&
-      config.adminUsernames.some((u) => u.toLowerCase() === rawUsername.toLowerCase());
-
-    const rawCode = req.body.code;
-    const code = sanitizeCode(rawCode);
+    const rawUsername =
+      typeof req.body.username === 'string' ? req.body.username.trim() : '';
+    const username = canonicalAdminUsername(rawUsername);
+    const code = sanitizeCode(req.body.code);
     const secrets = await Totp.find();
 
     logger.info({ storedSecrets: secrets.length }, '[TOTP-VERIFY] Verification attempt');
 
-    let codeValid = false;
+    let matched = null;
     for (const entry of secrets) {
-      const totp = new OTPAuth.TOTP({
-        issuer: ISSUER,
-        label: entry.label,
-        algorithm: 'SHA1',
-        digits: 6,
-        period: 30,
-        secret: OTPAuth.Secret.fromBase32(entry.secret),
-      });
-
-      const delta = totp.validate({ token: code, window: TOTP_WINDOW });
-
-      if (delta !== null) {
-        codeValid = true;
+      const step = matchedStep(entry.secret, code);
+      if (step !== null) {
+        matched = { id: entry._id, step };
         break;
       }
     }
 
-    if (!usernameValid || !codeValid) {
-      logger.warn({ usernameValid, codeValid }, '[TOTP-VERIFY] Rejected');
+    let consumed = null;
+    if (username && matched) {
+      consumed = await consumeStep(matched.id, matched.step);
+    }
+
+    if (!username || !matched || !consumed) {
+      logger.warn(
+        {
+          usernameValid: Boolean(username),
+          codeValid: Boolean(matched),
+          replay: Boolean(matched) && !consumed,
+        },
+        '[TOTP-VERIFY] Rejected',
+      );
       return res.render('totp-verify', {
         error: "Nom d'utilisateur ou code invalide. Veuillez réessayer.",
-        username: rawUsername,
+        username: rawUsername.slice(0, 100),
       });
     }
 
-    logger.info({ username: rawUsername }, '[TOTP-VERIFY] Accepted');
+    await regenerateSession(req);
+    req.session.pendingTotp = true;
+    req.session.pendingUsername = username;
+    await saveSession(req);
 
-    req.session.totpVerified = true;
-    req.session.totpUsername = rawUsername;
-    res.redirect('/');
+    logger.info({ username }, '[TOTP-VERIFY] TOTP accepted, passkey still required');
+    return res.redirect(await passkeyNextPath(username));
   } catch (err) {
     next(err);
   }

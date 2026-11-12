@@ -145,7 +145,7 @@ export const apiRegistry = {
     method: 'POST',
     path: '/v1/auth/register',
     requiresJwt: false,
-    description: 'Crée un compte joueur et retourne un JWT.',
+    description: 'Crée un compte joueur et retourne un access token (15 min) et un refresh token (1 jour).',
     docHeaders: [
       { name: 'x-api-key', value: '<votre clé API>' },
       { name: 'Content-Type', value: 'application/json' },
@@ -158,7 +158,9 @@ export const apiRegistry = {
     bodyNote: '`username` ≥ 3 caractères, `password` 8–72 caractères.',
     response: {
       success: true,
-      token: '<jwt>',
+      accessToken: '<jwt>',
+      refreshToken: '<refresh token>',
+      expiresIn: 900,
       player: { id: '6650f1a2b3c4d5e6f7089001', username: 'PlayerOne', email: 'player@example.com' },
     },
   },
@@ -166,7 +168,7 @@ export const apiRegistry = {
     method: 'POST',
     path: '/v1/auth/login',
     requiresJwt: false,
-    description: 'Authentifie un joueur existant et retourne un JWT.',
+    description: 'Authentifie un joueur existant et retourne un access token (15 min) et un refresh token (1 jour).',
     docHeaders: [
       { name: 'x-api-key', value: '<votre clé API>' },
       { name: 'Content-Type', value: 'application/json' },
@@ -177,9 +179,47 @@ export const apiRegistry = {
     },
     response: {
       success: true,
-      token: '<jwt>',
+      accessToken: '<jwt>',
+      refreshToken: '<refresh token>',
+      expiresIn: 900,
       player: { id: '6650f1a2b3c4d5e6f7089001', username: 'PlayerOne', email: 'player@example.com' },
     },
+  },
+  'auth-refresh': {
+    method: 'POST',
+    path: '/v1/auth/refresh',
+    requiresJwt: false,
+    description:
+      "Échange un refresh token contre une nouvelle paire access token / refresh token. Le refresh token présenté est invalidé (rotation) : il faut stocker le nouveau.",
+    docHeaders: [
+      { name: 'x-api-key', value: '<votre clé API>' },
+      { name: 'Content-Type', value: 'application/json' },
+    ],
+    body: {
+      refreshToken: '<refresh token>',
+    },
+    response: {
+      success: true,
+      accessToken: '<jwt>',
+      refreshToken: '<refresh token>',
+      expiresIn: 900,
+      player: { id: '6650f1a2b3c4d5e6f7089001', username: 'PlayerOne', email: 'player@example.com' },
+    },
+  },
+  'auth-logout': {
+    method: 'POST',
+    path: '/v1/auth/logout',
+    requiresJwt: false,
+    description:
+      "Invalide la session liée au refresh token. L'access token en cours expire seul (15 min max).",
+    docHeaders: [
+      { name: 'x-api-key', value: '<votre clé API>' },
+      { name: 'Content-Type', value: 'application/json' },
+    ],
+    body: {
+      refreshToken: '<refresh token>',
+    },
+    response: { success: true },
   },
   'saves-create': {
     method: 'POST',
@@ -194,19 +234,42 @@ export const apiRegistry = {
     ],
     params: [
       { name: 'gameId', note: 'identifiant du jeu' },
-      { name: 'slotKey', note: '1-50 caractères — identifie le slot de sauvegarde' },
+      { name: 'slotKey', note: 'optionnel — 1-50 caractères. Absent : un nouveau slot est créé avec un UUID v4 renvoyé dans la réponse' },
     ],
     body: {
       payload: { level: 12, gold: 340, inventory: ['sword', 'shield'] },
       clientBuild: '1.4.2',
     },
-    bodyNote: '`payload` doit être un objet JSON (pas un tableau).',
+    bodyNote: '`payload` doit être un objet JSON (pas un tableau). Payload identique à la dernière version : 200 avec `deduplicated: true`, aucune version créée. Max 20 slots par joueur et par jeu (409).',
     response: {
       success: true,
+      slotKey: 'main-save',
+      created: false,
       version: 7,
       id: '6650f1a2b3c4d5e6f7089033',
       payloadHash: 'e3b0c44298fc1c1...',
       createdAt: '2026-07-29T12:00:00.000Z',
+    },
+  },
+  'saves-delete': {
+    method: 'DELETE',
+    path: '/v1/games/:gameId/saves/:slotKey',
+    requiresJwt: true,
+    description:
+      "Supprime un slot et toutes ses versions. Seul le joueur propriétaire (identifié via le JWT) peut supprimer son slot.",
+    docHeaders: [
+      { name: 'x-api-key', value: '<votre clé API>' },
+      { name: 'Authorization', value: 'Bearer <jwt>' },
+    ],
+    params: [
+      { name: 'gameId', note: 'identifiant du jeu' },
+      { name: 'slotKey', note: 'identifiant du slot' },
+    ],
+    bodyNote: "404 si le slot n'existe pas ou appartient à un autre joueur.",
+    response: {
+      success: true,
+      slotKey: 'main-save',
+      deletedVersions: 7,
     },
   },
   'saves-latest': {
