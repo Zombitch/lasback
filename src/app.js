@@ -31,6 +31,8 @@ import analyticsRouter from './routes/analytics/analytics.route.js';
 import rankRouter from './routes/rank/rank.route.js';
 import adminRankRouter from './routes/rank/admin-rank.route.js';
 
+import luxAtlasMapRouter from './routes/luxatlasmap/luxatlasmap.route.js';
+
 import cloudSaveAuthRouter from './routes/cloud-save/auth.route.js';
 import cloudSaveRouter from './routes/cloud-save/saves.route.js';
 import adminSavesRouter from './routes/cloud-save/admin-saves.route.js';
@@ -174,6 +176,19 @@ app.use(
   checkOriginAllowed,
   playerAuth,
   cloudSaveRouter,
+);
+
+/**
+ * Lux Atlas Map — story maps can be large, so this route gets a 10 MB parser.
+ * Mounted BEFORE the global 10 kb parser. The API key is checked first so
+ * unauthenticated callers never get their body parsed.
+ */
+app.use(
+  '/luxatlasmap',
+  apiKeyAuth,
+  checkOriginAllowed,
+  express.json({ limit: '10mb' }),
+  luxAtlasMapRouter,
 );
 
 /**
