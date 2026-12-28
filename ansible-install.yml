@@ -70,5 +70,6 @@
         ADMIN_USERNAMES: "{{ adminUsernames }}"
         PASSKEY_RP_ID: "{{ passkeyRpId }}"
         PASSKEY_ORIGINS: "{{ passkeyOrigins }}"
+        MCP_API_KEYS: "{ mcpApiKeys }"
       networks:
         - name: "{{ network }}"
