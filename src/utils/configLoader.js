@@ -59,6 +59,15 @@ export const config = {
     .filter(Boolean),
 
   /**
+   * Bearer tokens for the MCP (Model Context Protocol) server exposing the
+   * Lux Atlas Map read/update tools to AI agents. Separate from API_KEYS so
+   * agent credentials can be issued and revoked independently of the app's
+   * own API keys. Not required at startup: if unset, mcpApiKeys is empty and
+   * every MCP call is rejected with 401 (fails closed) until one is set.
+   */
+  mcpApiKeys: parseList('MCP_API_KEYS', { required: false }),
+
+  /**
    * Allowlist of usernames that may log in via TOTP (src/routes/totp).
    * The login form's username is checked against this list — it's not tied
    * to a specific TOTP secret, all admins still share the same secret pool.

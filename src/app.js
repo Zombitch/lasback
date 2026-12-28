@@ -16,6 +16,7 @@ import { logger } from './utils/logger.js';
 import { notFoundHandler } from './middlewares/notFound.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { apiKeyAuth } from './middlewares/apiKeyAuth.js';
+import { mcpAuth } from './middlewares/mcpAuth.js';
 import { checkOriginAllowed } from './middlewares/checkOriginAllowed.js';
 import { adminAuth } from './middlewares/adminAuth.js';
 import { playerAuth } from './middlewares/playerAuth.js';
@@ -32,6 +33,7 @@ import rankRouter from './routes/rank/rank.route.js';
 import adminRankRouter from './routes/rank/admin-rank.route.js';
 
 import luxAtlasMapRouter from './routes/luxatlasmap/luxatlasmap.route.js';
+import luxAtlasMapMcpRouter from './routes/mcp/luxatlasmap-mcp.route.js';
 
 import cloudSaveAuthRouter from './routes/cloud-save/auth.route.js';
 import cloudSaveRouter from './routes/cloud-save/saves.route.js';
@@ -189,6 +191,22 @@ app.use(
   checkOriginAllowed,
   express.json({ limit: '10mb' }),
   luxAtlasMapRouter,
+);
+
+/**
+ * Lux Atlas Map MCP server — exposes list/get/create/update as MCP tools
+ * for AI agents (Claude, Codex, ...).
+ *
+ * Auth is a dedicated bearer token (MCP_API_KEYS/mcpAuth), separate from the
+ * REST API's x-api-key, so agent credentials can be rotated independently.
+ * Checked before the body is parsed, same reasoning as the REST route above.
+ */
+app.use(
+  '/mcp/luxatlasmap',
+  mcpAuth,
+  checkOriginAllowed,
+  express.json({ limit: '10mb' }),
+  luxAtlasMapMcpRouter,
 );
 
 /**

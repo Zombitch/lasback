@@ -6,7 +6,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 export const isUuid = (v) => typeof v === 'string' && UUID_RE.test(v);
 
-const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+export const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStringArray = (v) => Array.isArray(v) && v.every((s) => typeof s === 'string');
 
 /** Optional string field: returns trimmed value, '' when absent, or throws. */
@@ -51,8 +51,12 @@ function validateGameplayIdea(raw, where) {
   };
 }
 
-function validateCard(raw, i) {
-  const where = `cards[${i}]`;
+/**
+ * Validates a single card object, fully formed (not a partial patch — the
+ * caller is responsible for merging a patch onto an existing card first).
+ * `where` is the error-message prefix, e.g. `cards[3]` or `card`.
+ */
+export function validateCard(raw, where) {
   if (!isPlainObject(raw)) throw new Error(`${where} must be an object`);
   if (!isUuid(raw.id)) throw new Error(`${where}.id must be a UUID`);
   if (typeof raw.title !== 'string' || !raw.title.trim()) {
@@ -105,7 +109,7 @@ export function validateMapDocument(body) {
   if (body.cards.length > MAX_CARDS) throw new Error(`Too many cards (max ${MAX_CARDS})`);
 
   const chapters = body.chapters.map(validateChapter);
-  const cards = body.cards.map(validateCard);
+  const cards = body.cards.map((c, i) => validateCard(c, `cards[${i}]`));
 
   const chapterIds = new Set();
   for (const c of chapters) {

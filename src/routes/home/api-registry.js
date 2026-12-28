@@ -468,6 +468,32 @@ export const apiRegistry = {
     bodyNote: 'Ajoutez updatedAt (reçu au dernier GET/POST/PUT) pour activer le verrou optimiste.',
     response: { success: true, mapId: '0b9f5c1e-7d2a-4c3b-9a41-5e6f7a8b9c0d', updatedAt: '2026-11-20T11:00:00.000Z' },
   },
+  'luxatlasmap-update-card': {
+    method: 'PATCH',
+    path: '/luxatlasmap/:mapId/cards/:cardId',
+    requiresJwt: false,
+    description: "Modifie une seule carte d'une story map, sans renvoyer le reste de la map. Seuls les champs fournis changent.",
+    docHeaders: [
+      { name: 'x-api-key', value: '<votre clé API>' },
+      { name: 'Content-Type', value: 'application/json' },
+    ],
+    params: [
+      { name: 'mapId', note: 'identifiant de la map' },
+      { name: 'cardId', note: 'identifiant de la carte' },
+    ],
+    body: {
+      title: 'The Night Ferry (revised)',
+      position: { x: 60, y: 90 },
+    },
+    bodyNote:
+      "`updatedAt` optionnel. `position` et `gameplayIdea`, si fournis, remplacent tout le champ (pas de fusion profonde) : incluez toutes les clés à conserver. L'id de la carte ne peut pas être changé.",
+    response: {
+      success: true,
+      mapId: '0b9f5c1e-7d2a-4c3b-9a41-5e6f7a8b9c0d',
+      updatedAt: '2026-11-20T11:05:00.000Z',
+      card: { id: '6b1d2a10-4c0e-4a1a-8f11-100000000001', title: 'The Night Ferry (revised)' },
+    },
+  },
   'visit-post': {
     method: 'POST',
     path: '/visit',

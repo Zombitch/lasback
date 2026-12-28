@@ -1,50 +1,37 @@
-import crypto from 'crypto';
-import { LuxAtlasMap } from './luxatlasmap.model.js';
-import { isUuid, validateMapDocument } from './luxatlasmap.validator.js';
+import {
+  listMapsData,
+  getMapData,
+  createMapData,
+  updateMapData,
+  updateCardData,
+} from './luxatlasmap.service.js';
 
 const bad = (res, message, status = 400) => res.status(status).json({ success: false, message });
+
+function handleServiceError(res, err) {
+  if (err.statusCode) return bad(res, err.message, err.statusCode);
+  throw err;
+}
 
 /**
  * GET /luxatlasmap
  * Lists maps (summaries only, no chapters/cards).
  */
 export async function listMaps(_req, res) {
-  const maps = await LuxAtlasMap.find()
-    .select('mapId title createdAt updatedAt')
-    .sort({ updatedAt: -1 })
-    .lean();
-  return res.status(200).json({
-    success: true,
-    maps: maps.map(({ mapId, title, createdAt, updatedAt }) => ({
-      mapId,
-      title,
-      createdAt,
-      updatedAt,
-    })),
-  });
+  const maps = await listMapsData();
+  return res.status(200).json({ success: true, maps });
 }
 
 /**
  * GET /luxatlasmap/:mapId
  */
 export async function getMap(req, res) {
-  const { mapId } = req.params;
-  if (!isUuid(mapId)) return bad(res, 'Invalid mapId');
-
-  const doc = await LuxAtlasMap.findOne({ mapId }).lean();
-  if (!doc) return bad(res, 'Map not found', 404);
-
-  return res.status(200).json({
-    success: true,
-    map: {
-      mapId: doc.mapId,
-      updatedAt: doc.updatedAt,
-      schemaVersion: doc.schemaVersion,
-      title: doc.title,
-      chapters: doc.chapters,
-      cards: doc.cards,
-    },
-  });
+  try {
+    const map = await getMapData(req.params.mapId);
+    return res.status(200).json({ success: true, map });
+  } catch (err) {
+    return handleServiceError(res, err);
+  }
 }
 
 /**
@@ -52,21 +39,12 @@ export async function getMap(req, res) {
  * Body: the map document. The server generates and returns `mapId`.
  */
 export async function createMap(req, res) {
-  let content;
   try {
-    content = validateMapDocument(req.body);
+    const result = await createMapData(req.body);
+    return res.status(201).json({ success: true, ...result });
   } catch (err) {
-    return bad(res, err.message);
+    return handleServiceError(res, err);
   }
-
-  const doc = await LuxAtlasMap.create({ mapId: crypto.randomUUID(), ...content });
-
-  return res.status(201).json({
-    success: true,
-    mapId: doc.mapId,
-    createdAt: doc.createdAt,
-    updatedAt: doc.updatedAt,
-  });
 }
 
 /**
@@ -76,31 +54,25 @@ export async function createMap(req, res) {
  * locking: if the stored map was modified since, responds 409.
  */
 export async function updateMap(req, res) {
-  const { mapId } = req.params;
-  if (!isUuid(mapId)) return bad(res, 'Invalid mapId');
-
-  const filter = { mapId };
-  const expected = req.body?.updatedAt;
-  if (expected !== undefined && expected !== null) {
-    const date = typeof expected === 'string' ? new Date(expected) : null;
-    if (!date || Number.isNaN(date.getTime())) return bad(res, '`updatedAt` must be an ISO date');
-    filter.updatedAt = date;
-  }
-
-  let content;
   try {
-    content = validateMapDocument(req.body);
+    const result = await updateMapData(req.params.mapId, req.body);
+    return res.status(200).json({ success: true, ...result });
   } catch (err) {
-    return bad(res, err.message);
+    return handleServiceError(res, err);
   }
+}
 
-  const doc = await LuxAtlasMap.findOneAndUpdate(filter, { $set: content }, { new: true });
-  if (doc) {
-    return res.status(200).json({ success: true, mapId: doc.mapId, updatedAt: doc.updatedAt });
+/**
+ * PATCH /luxatlasmap/:mapId/cards/:cardId
+ * Body: only the card fields to change, plus optional `updatedAt` for an
+ * extra staleness check. Nested objects (position, gameplayIdea) are
+ * replaced wholesale when included — include every key you want kept.
+ */
+export async function updateCard(req, res) {
+  try {
+    const result = await updateCardData(req.params.mapId, req.params.cardId, req.body);
+    return res.status(200).json({ success: true, ...result });
+  } catch (err) {
+    return handleServiceError(res, err);
   }
-
-  // No match: either the map does not exist, or it changed since `updatedAt`.
-  const exists = await LuxAtlasMap.exists({ mapId });
-  if (!exists) return bad(res, 'Map not found', 404);
-  return bad(res, 'Map was modified since `updatedAt`; reload it and retry', 409);
 }
