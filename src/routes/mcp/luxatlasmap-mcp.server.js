@@ -6,6 +6,9 @@ import {
   createMapData,
   updateMapData,
   updateCardData,
+  clearMapData,
+  deleteMapData,
+  deleteCardData,
 } from '../luxatlasmap/luxatlasmap.service.js';
 import { isUuid } from '../luxatlasmap/luxatlasmap.validator.js';
 
@@ -180,6 +183,90 @@ export function buildLuxAtlasMapMcpServer() {
     async ({ mapId, cardId, ...patch }) => {
       try {
         const result = await updateCardData(mapId, cardId, patch);
+        return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+      } catch (err) {
+        return toolError(err);
+      }
+    },
+  );
+
+  server.registerTool(
+    'clear_lux_atlas_map',
+    {
+      title: 'Clear Lux Atlas Map',
+      description:
+        'Empties a Lux Atlas story map\'s chapters and cards, keeping the map document itself ' +
+        '(mapId, title, createdAt). `updatedAt` is optional (from get_lux_atlas_map/list_lux_atlas_maps): ' +
+        'if given and stale, the call is rejected with a conflict instead of clearing.',
+      inputSchema: {
+        mapId: uuidSchema.describe('The map id to clear.'),
+        updatedAt: z
+          .string()
+          .min(1)
+          .optional()
+          .describe('Optional ISO timestamp last seen for this map, to guard against a stale clear.'),
+      },
+    },
+    async ({ mapId, updatedAt }) => {
+      try {
+        const result = await clearMapData(mapId, { updatedAt });
+        return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+      } catch (err) {
+        return toolError(err);
+      }
+    },
+  );
+
+  server.registerTool(
+    'delete_lux_atlas_map',
+    {
+      title: 'Delete Lux Atlas Map',
+      description:
+        'Deletes a Lux Atlas story map entirely (its content and the map document itself). ' +
+        '`updatedAt` is optional (from get_lux_atlas_map/list_lux_atlas_maps): if given and stale, the ' +
+        'call is rejected with a conflict instead of deleting.',
+      inputSchema: {
+        mapId: uuidSchema.describe('The map id to delete.'),
+        updatedAt: z
+          .string()
+          .min(1)
+          .optional()
+          .describe('Optional ISO timestamp last seen for this map, to guard against a stale delete.'),
+      },
+    },
+    async ({ mapId, updatedAt }) => {
+      try {
+        const result = await deleteMapData(mapId, { updatedAt });
+        return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+      } catch (err) {
+        return toolError(err);
+      }
+    },
+  );
+
+  server.registerTool(
+    'delete_lux_atlas_card',
+    {
+      title: 'Delete Lux Atlas Card',
+      description:
+        'Deletes one card from a Lux Atlas story map. Also strips the deleted card\'s id from every ' +
+        'other card\'s `linkedTo`, so the map stays valid. `updatedAt` is optional (from ' +
+        'get_lux_atlas_map/list_lux_atlas_maps): if given and stale, the call is rejected with a conflict ' +
+        'before the delete is applied. Either way, the call is always safe against a change that happens ' +
+        'concurrently with it.',
+      inputSchema: {
+        mapId: uuidSchema.describe('The map id containing the card.'),
+        cardId: uuidSchema.describe('The id of the card to delete.'),
+        updatedAt: z
+          .string()
+          .min(1)
+          .optional()
+          .describe('Optional ISO timestamp last seen for this map, for an earlier staleness check.'),
+      },
+    },
+    async ({ mapId, cardId, updatedAt }) => {
+      try {
+        const result = await deleteCardData(mapId, cardId, { updatedAt });
         return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
       } catch (err) {
         return toolError(err);

@@ -4,6 +4,9 @@ import {
   createMapData,
   updateMapData,
   updateCardData,
+  clearMapData,
+  deleteMapData,
+  deleteCardData,
 } from './luxatlasmap.service.js';
 
 const bad = (res, message, status = 400) => res.status(status).json({ success: false, message });
@@ -71,6 +74,51 @@ export async function updateMap(req, res) {
 export async function updateCard(req, res) {
   try {
     const result = await updateCardData(req.params.mapId, req.params.cardId, req.body);
+    return res.status(200).json({ success: true, ...result });
+  } catch (err) {
+    return handleServiceError(res, err);
+  }
+}
+
+/**
+ * DELETE /luxatlasmap/:mapId/content
+ * Empties the map's chapters and cards; the map document itself is kept.
+ * Optional `updatedAt` in the body enables the same optimistic locking as
+ * PUT /luxatlasmap/:mapId.
+ */
+export async function clearMap(req, res) {
+  try {
+    const result = await clearMapData(req.params.mapId, req.body);
+    return res.status(200).json({ success: true, ...result });
+  } catch (err) {
+    return handleServiceError(res, err);
+  }
+}
+
+/**
+ * DELETE /luxatlasmap/:mapId
+ * Deletes the map entirely (its content and the map document itself).
+ * Optional `updatedAt` in the body enables the same optimistic locking as
+ * PUT /luxatlasmap/:mapId.
+ */
+export async function deleteMap(req, res) {
+  try {
+    const result = await deleteMapData(req.params.mapId, req.body);
+    return res.status(200).json({ success: true, ...result });
+  } catch (err) {
+    return handleServiceError(res, err);
+  }
+}
+
+/**
+ * DELETE /luxatlasmap/:mapId/cards/:cardId
+ * Removes the card and strips it from any other card's `linkedTo`. Optional
+ * `updatedAt` in the body enables the same optimistic locking as
+ * PATCH /luxatlasmap/:mapId/cards/:cardId.
+ */
+export async function deleteCard(req, res) {
+  try {
+    const result = await deleteCardData(req.params.mapId, req.params.cardId, req.body);
     return res.status(200).json({ success: true, ...result });
   } catch (err) {
     return handleServiceError(res, err);

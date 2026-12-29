@@ -156,3 +156,97 @@ export async function updateCardData(mapId, cardId, body) {
 
   return { mapId: updated.mapId, updatedAt: updated.updatedAt, card: sanitized };
 }
+
+/**
+ * Empties a map's chapters and cards, keeping the map document itself
+ * (mapId, title, createdAt). `body` is `{ updatedAt? }`, checked the same
+ * way as updateMapData's.
+ */
+export async function clearMapData(mapId, body) {
+  if (!isUuid(mapId)) fail('Invalid mapId');
+
+  const filter = { mapId };
+  const expected = body?.updatedAt;
+  if (expected !== undefined && expected !== null) {
+    const date = typeof expected === 'string' ? new Date(expected) : null;
+    if (!date || Number.isNaN(date.getTime())) fail('`updatedAt` must be an ISO date');
+    filter.updatedAt = date;
+  }
+
+  const doc = await LuxAtlasMap.findOneAndUpdate(
+    filter,
+    { $set: { chapters: [], cards: [] } },
+    { new: true },
+  );
+  if (doc) return { mapId: doc.mapId, updatedAt: doc.updatedAt };
+
+  const exists = await LuxAtlasMap.exists({ mapId });
+  if (!exists) fail('Map not found', 404);
+  fail('Map was modified since `updatedAt`; reload it and retry', 409);
+}
+
+/**
+ * Deletes a map entirely (its content and the map document itself). `body`
+ * is `{ updatedAt? }`, checked the same way as clearMapData's.
+ */
+export async function deleteMapData(mapId, body) {
+  if (!isUuid(mapId)) fail('Invalid mapId');
+
+  const filter = { mapId };
+  const expected = body?.updatedAt;
+  if (expected !== undefined && expected !== null) {
+    const date = typeof expected === 'string' ? new Date(expected) : null;
+    if (!date || Number.isNaN(date.getTime())) fail('`updatedAt` must be an ISO date');
+    filter.updatedAt = date;
+  }
+
+  const doc = await LuxAtlasMap.findOneAndDelete(filter);
+  if (doc) return { mapId: doc.mapId };
+
+  const exists = await LuxAtlasMap.exists({ mapId });
+  if (!exists) fail('Map not found', 404);
+  fail('Map was modified since `updatedAt`; reload it and retry', 409);
+}
+
+/**
+ * Deletes one card from a map. Also strips the deleted card's id from every
+ * other card's `linkedTo`, so the map stays valid against
+ * validateMapDocument without the caller having to clean that up itself.
+ *
+ * `body` is `{ updatedAt? }`, checked the same way as updateCardData's: read
+ * the map, remove the card in memory, then write back conditioned on the
+ * `updatedAt` just read, so a concurrent change is always caught even if the
+ * caller didn't pass `updatedAt` itself.
+ */
+export async function deleteCardData(mapId, cardId, body) {
+  if (!isUuid(mapId)) fail('Invalid mapId');
+  if (!isUuid(cardId)) fail('Invalid cardId');
+
+  const doc = await LuxAtlasMap.findOne({ mapId });
+  if (!doc) fail('Map not found', 404);
+
+  const expected = body?.updatedAt;
+  if (expected !== undefined && expected !== null) {
+    const date = typeof expected === 'string' ? new Date(expected) : null;
+    if (!date || Number.isNaN(date.getTime())) fail('`updatedAt` must be an ISO date');
+    if (date.getTime() !== doc.updatedAt.getTime()) {
+      fail('Map was modified since `updatedAt`; reload it and retry', 409);
+    }
+  }
+
+  const exists = doc.cards.some((c) => c.id === cardId);
+  if (!exists) fail('Card not found', 404);
+
+  const cards = doc.cards
+    .filter((c) => c.id !== cardId)
+    .map((c) => (c.linkedTo?.includes(cardId) ? { ...c, linkedTo: c.linkedTo.filter((id) => id !== cardId) } : c));
+
+  const updated = await LuxAtlasMap.findOneAndUpdate(
+    { mapId, updatedAt: doc.updatedAt },
+    { $set: { cards } },
+    { new: true },
+  );
+  if (!updated) fail('Map was modified since read; reload it and retry', 409);
+
+  return { mapId: updated.mapId, updatedAt: updated.updatedAt };
+}
