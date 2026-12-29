@@ -3,22 +3,26 @@ import { Event } from '../analytics/analytics.model.js';
 import { Rank } from '../rank/rank.model.js';
 
 export async function viewVisitsDetails(req, res) {
-    const { year, month } = req.query;
-    const start = new Date(year, month - 1, 1, 0, 0, 0, 0);
-    const end = new Date(year, month, 1, 0, 0, 0, 0);
-    const visits = await Visit.find({
-        createdAt: {
-        $gte: start,
-        $lt: end,
-        }
-    }).sort({ createdAt: -1 });
+  const { year, month } = req.query;
+  const start = new Date(Date.UTC(year, month - 1, 1));
+  const end = new Date(Date.UTC(year, month, 1));
+  const visits = await Visit.find({ createdAt: { $gte: start, $lt: end } }).sort({
+    createdAt: -1,
+  });
 
-    res.render('dashboard-visits-details', { visits: visits });
+  res.render('dashboard-visits-details', {
+    visits,
+    period: start.toLocaleDateString('fr-FR', {
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }),
+  });
 }
 
-export async function viewVisits(req, res) {
-    try {
-      const monthlyAgg = await Visit.aggregate([
+export async function viewVisits(req, res, next) {
+  try {
+    const monthlyAgg = await Visit.aggregate([
       {
         $group: {
           _id: {
@@ -38,12 +42,22 @@ export async function viewVisits(req, res) {
 
     // Step 2: reshape into { [year]: [ { monthName, count }, ... ], maxCountPerYear }
     const monthNames = [
-      'Jan','Feb','Mar','Apr','May','Jun',
-      'Jul','Aug','Sep','Oct','Nov','Dec'
+      'Janvier',
+      'Février',
+      'Mars',
+      'Avril',
+      'Mai',
+      'Juin',
+      'Juillet',
+      'Août',
+      'Septembre',
+      'Octobre',
+      'Novembre',
+      'Décembre',
     ];
     const yearlyStats = {};
 
-    monthlyAgg.forEach(row => {
+    monthlyAgg.forEach((row) => {
       const year = row._id.year;
       const monthIdx = row._id.month; // 1-12
       const count = row.count;
@@ -66,16 +80,10 @@ export async function viewVisits(req, res) {
       }
     });
 
-    // Step 3: sort months within each year by month index ascending
-    Object.keys(yearlyStats).forEach(yearKey => {
-      yearlyStats[yearKey].months.sort((a, b) => a.monthIndex - b.monthIndex);
-    });
-
-    // Step 4: sort years ascending numerically
-    // we also want an array form for easy iteration in EJS:
+    // The aggregation already returns the months in chronological order.
     const yearlyArray = Object.keys(yearlyStats)
-      .sort((a, b) => Number(a) - Number(b))
-      .map(yearKey => {
+      .sort((a, b) => Number(b) - Number(a))
+      .map((yearKey) => {
         return {
           year: Number(yearKey),
           maxCount: yearlyStats[yearKey].maxCount,
@@ -191,7 +199,7 @@ export async function viewAnalytics(req, res, next) {
             count: { $sum: 1 },
           },
         },
-        { $sort: { _id: 1 } },
+        { $sort: { _id: -1 } },
         { $limit: 30 },
       ]),
       // All distinct sources for filter select
@@ -323,7 +331,7 @@ export async function viewRankDetail(req, res, next) {
     const rank = await Rank.findById(id).lean();
 
     if (!rank) {
-      return res.status(404).render('dashboard-rank-detail', { rank: null, pairs: [], error: 'Rank entry not found' });
+      return res.status(404).render('dashboard-rank-detail', { rank: null, pairs: [], error: 'Résultat introuvable' });
     }
 
     const pairs = (rank.labels || []).map((label, i) => ({ label, value: rank.values[i] }));

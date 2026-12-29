@@ -1,0 +1,11 @@
+      <ol class="steps" aria-label="Étapes de vérification">
+        <li <% if (step === 1) { %>aria-current="step"<% } %>>
+          <span><% if (step === 1) { %>1<% } else { %><%- include('icon', { name: 'check' }) %><% } %></span>
+          Identification
+        </li>
+        <li <% if (step === 2) { %>aria-current="step"<% } %>><span>2</span> Clé d’accès</li>
+      </ol>
+    </div>
+  </main>
+</body>
+</html>

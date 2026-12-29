@@ -1,69 +1,30 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Enregistrer une clé d'accès — Lux Anima Studio</title>
-  <link rel="stylesheet" href="/css/style.css" />
-</head>
-<body class="centered">
+<%- include('../partials/auth-header', {
+  title: needTotp ? 'Confirmer mon identité' : adding ? 'Ajouter une clé' : 'Créer une clé d’accès',
+  description: needTotp
+    ? 'Saisissez le code à 6 chiffres de votre application d’authentification avant d’ajouter une clé.'
+    : adding ? 'Ajoutez une clé d’accès supplémentaire à votre compte.'
+    : 'Enregistrez une clé d’accès. Vous en aurez besoin après chaque vérification par code.'
+}) %>
 
-  <div class="card">
-    <div class="card-icon">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
-      </svg>
-    </div>
-
-    <h1><%= needTotp ? 'Confirmer le code' : (adding ? 'Ajouter une clé' : 'Enregistrer une clé') %></h1>
-    <p class="subtitle">
-      <% if (needTotp) { %>
-        Entrez le code à 6 chiffres avant d'ajouter une clé d'accès.
-      <% } else if (adding) { %>
-        Enregistrez une clé d'accès supplémentaire pour ce compte.
-      <% } else { %>
-        Créez une clé d'accès pour ce navigateur. Elle sera demandée après le code à 6 chiffres.
-      <% } %>
-    </p>
-
-    <div class="error" id="passkey-error" <% if (typeof error === 'undefined' || !error) { %>hidden<% } %>>
-      <%= typeof error !== 'undefined' && error ? error : '' %>
-    </div>
-
-    <% if (needTotp) { %>
-      <form method="POST" action="/passkey/register" autocomplete="off">
-        <label for="code">Code TOTP</label>
-        <input
-          type="text"
-          id="code"
-          name="code"
-          class="otp-input"
-          placeholder="000000"
-          maxlength="6"
-          pattern="[0-9]{6}"
-          inputmode="numeric"
-          required
-          autofocus
-        />
-        <button type="submit">Continuer</button>
-      </form>
-    <% } else { %>
-      <form method="POST" action="/passkey/register" id="passkey-form" data-kind="registration" autocomplete="off">
-        <% if (askToken) { %>
-          <label for="token">Jeton de configuration</label>
-          <input type="password" id="token" name="token" maxlength="200" required autofocus />
-        <% } %>
-        <input type="hidden" name="credential" id="credential" />
-        <button type="submit"><%= adding ? 'Ajouter la clé' : 'Créer la clé d\'accès' %></button>
-      </form>
+<p class="error" role="alert" id="passkey-error" <% if (!error) { %>hidden<% } %>><%= error %></p>
+<% if (needTotp) { %>
+  <form method="POST" action="/passkey/register" autocomplete="off">
+    <%- include('../partials/code', { focusCode: true }) %>
+    <button type="submit">Continuer <%- include('../partials/icon', { name: 'arrow' }) %></button>
+  </form>
+<% } else { %>
+  <form method="POST" action="/passkey/register" id="passkey-form" data-kind="registration" autocomplete="off">
+    <% if (askToken) { %>
+      <label for="token">Jeton de configuration</label>
+      <input type="password" id="token" name="token" maxlength="200" required autofocus />
     <% } %>
-
-    <div class="brand">Lux Anima Studio — Back Office</div>
-  </div>
-
-  <% if (!needTotp) { %>
-    <script type="application/json" id="passkey-options"><%- optionsJson %></script>
-    <script src="/js/passkey.js" defer></script>
-  <% } %>
-</body>
-</html>
+    <input type="hidden" name="credential" id="credential" />
+    <button type="submit"><%- include('../partials/icon', { name: 'key' }) %>
+      <%= adding ? 'Ajouter la clé' : 'Créer la clé d’accès' %>
+    </button>
+  </form>
+  <script type="application/json" id="passkey-options"><%- optionsJson %></script>
+  <script src="/js/passkey.js" defer></script>
+<% } %>
+<% if (adding) { %><a class="cancel" href="/">Annuler</a><% } %>
+<%- include('../partials/auth-footer', { step: needTotp ? 1 : 2 }) %>

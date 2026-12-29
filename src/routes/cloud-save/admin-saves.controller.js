@@ -308,7 +308,7 @@ export async function viewSlotVersions(req, res, next) {
       return res.status(404).render('dashboard-saves-detail', {
         slot: null,
         versions: [],
-        error: 'Slot not found',
+        error: 'Emplacement introuvable',
       });
     }
 

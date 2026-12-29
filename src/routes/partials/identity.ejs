@@ -1,0 +1,8 @@
+<label for="username">Nom d’utilisateur</label>
+<div class="username-field">
+  <%- include('icon', { name: 'user' }) %>
+  <input type="text" id="username" name="username" maxlength="100" placeholder="Votre identifiant"
+    autocomplete="username" autocapitalize="none" spellcheck="false"
+    value="<%= username %>" required <% if (!username) { %>autofocus<% } %> />
+</div>
+<%- include('code', { focusCode: !!username }) %>

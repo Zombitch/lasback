@@ -32,6 +32,10 @@ import analyticsRouter from './routes/analytics/analytics.route.js';
 import rankRouter from './routes/rank/rank.route.js';
 import adminRankRouter from './routes/rank/admin-rank.route.js';
 
+import {
+  viewAtlasMaps,
+  deleteAtlasMap,
+} from './routes/luxatlasmap/dashboard-luxatlasmap.controller.js';
 import luxAtlasMapRouter from './routes/luxatlasmap/luxatlasmap.route.js';
 import luxAtlasMapMcpRouter from './routes/mcp/luxatlasmap-mcp.route.js';
 
@@ -265,6 +269,7 @@ app.use('/rank', apiKeyAuth, checkOriginAllowed, rankRouter);
 app.use('/feature-interruptor', apiKeyAuth, checkOriginAllowed, featureInterruptorRouter);
 
 // Admin JSON API (TOTP + passkey session)
+app.delete('/admin/luxatlasmap/:mapId', adminAuth, deleteAtlasMap);
 app.use('/admin', adminAuth, adminSavesRouter);
 app.use('/admin', adminAuth, adminFeatureInterruptorRouter);
 app.use('/admin', adminAuth, adminRankRouter);
@@ -272,6 +277,7 @@ app.use('/admin', adminAuth, adminRankRouter);
 // View routes require both factors. API-key routes above stay without it.
 app.get('/', adminAuth, homeRouter);
 app.get('/api', adminAuth, homeRouter);
+app.get('/dashboard/luxatlasmap', adminAuth, viewAtlasMaps);
 app.use('/dashboard/saves', adminAuth, dashboardSavesRouter);
 app.use('/dashboard/feature-interruptors', adminAuth, dashboardFeatureInterruptorRouter);
 app.use('/dashboard', adminAuth, dashboardRouter);

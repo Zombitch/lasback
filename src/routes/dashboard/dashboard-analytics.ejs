@@ -1,25 +1,25 @@
-<%- include('../partials/header') %>
+<%- include('../partials/header', { active: 'analytics' }) %>
 
   <main class="content">
     <section class="dashboard-header">
-      <p class="section-label dashboard-kicker">Insights</p>
-      <h1>Analytics Dashboard</h1>
-      <p class="dashboard-sub">Event distribution across sources, actions, platforms and days</p>
-      <div class="total">Total events: <%= total.toLocaleString('fr-FR') %></div>
+      <p class="section-label dashboard-kicker">Activité</p>
+      <h1>Événements</h1>
+      <p class="dashboard-sub">Sélectionnez une source pour consulter ses événements.</p>
+      <div class="total">Total · <%= total.toLocaleString('fr-FR') %></div>
     </section>
 
     <section class="analytics-toolbar">
       <form class="filter-bar" method="get" action="/dashboard/analytics">
-        <label for="source-select">Filter by source</label>
+        <label for="source-select">Source</label>
         <select id="source-select" name="source">
-          <option value="">All sources</option>
+          <option value="">Toutes les sources</option>
           <% sources.forEach(s => { %>
             <option value="<%= s %>" <%= activeSource === s ? 'selected' : '' %>><%= s %></option>
           <% }) %>
         </select>
-        <button type="submit">Apply</button>
+        <button type="submit">Appliquer</button>
         <% if (activeSource) { %>
-          <a href="/dashboard/analytics" class="filter-clear">Clear</a>
+          <a href="/dashboard/analytics" class="filter-clear">Réinitialiser</a>
         <% } %>
       </form>
     </section>
@@ -28,16 +28,16 @@
 
       <!-- Events by source -->
       <div class="analytics-card">
-        <h3>By Source (game / site)</h3>
+        <h3>Sources</h3>
         <% if (bySource.length === 0) { %>
-          <div class="no-data">No data yet</div>
+          <div class="no-data">Aucune donnée</div>
         <% } else { %>
           <% bySource.forEach(row => { %>
             <div class="stat-row">
               <% if (row._id) { %>
                 <a class="stat-label stat-label-link" href="/dashboard/analytics/source/<%= encodeURIComponent(row._id) %>"><%= row._id %></a>
               <% } else { %>
-                <span class="stat-label">(none)</span>
+                <span class="stat-label">Non renseigné</span>
               <% } %>
               <span class="stat-count"><%= row.count %></span>
             </div>
@@ -47,13 +47,13 @@
 
       <!-- Events by action -->
       <div class="analytics-card">
-        <h3>By Action</h3>
+        <h3>Actions</h3>
         <% if (byAction.length === 0) { %>
-          <div class="no-data">No data yet</div>
+          <div class="no-data">Aucune donnée</div>
         <% } else { %>
           <% byAction.forEach(row => { %>
             <div class="stat-row">
-              <span class="stat-label"><%= row._id || '(none)' %></span>
+              <span class="stat-label"><%= row._id || 'Non renseigné' %></span>
               <span class="stat-count"><%= row.count %></span>
             </div>
           <% }) %>
@@ -62,13 +62,13 @@
 
       <!-- Events by category -->
       <div class="analytics-card">
-        <h3>By Category</h3>
+        <h3>Catégories</h3>
         <% if (byCategory.length === 0) { %>
-          <div class="no-data">No data yet</div>
+          <div class="no-data">Aucune donnée</div>
         <% } else { %>
           <% byCategory.forEach(row => { %>
             <div class="stat-row">
-              <span class="stat-label"><%= row._id || '(none)' %></span>
+              <span class="stat-label"><%= row._id || 'Non renseigné' %></span>
               <span class="stat-count"><%= row.count %></span>
             </div>
           <% }) %>
@@ -77,13 +77,13 @@
 
       <!-- Events by country -->
       <div class="analytics-card">
-        <h3>By Country</h3>
+        <h3>Pays</h3>
         <% if (byCountry.length === 0) { %>
-          <div class="no-data">No data yet</div>
+          <div class="no-data">Aucune donnée</div>
         <% } else { %>
           <% byCountry.forEach(row => { %>
             <div class="stat-row">
-              <span class="stat-label"><%= row._id || '(unknown)' %></span>
+              <span class="stat-label"><%= row._id || 'Inconnu' %></span>
               <span class="stat-count"><%= row.count %></span>
             </div>
           <% }) %>
@@ -92,13 +92,13 @@
 
       <!-- Events by platform -->
       <div class="analytics-card">
-        <h3>By Platform</h3>
+        <h3>Plateformes</h3>
         <% if (byPlatform.length === 0) { %>
-          <div class="no-data">No data yet</div>
+          <div class="no-data">Aucune donnée</div>
         <% } else { %>
           <% byPlatform.forEach(row => { %>
             <div class="stat-row">
-              <span class="stat-label"><%= row._id || '(none)' %></span>
+              <span class="stat-label"><%= row._id || 'Non renseigné' %></span>
               <span class="stat-count"><%= row.count %></span>
             </div>
           <% }) %>
@@ -107,9 +107,9 @@
 
       <!-- Events per day (bar chart) -->
       <div class="analytics-card">
-        <h3>Events per Day (last 30)</h3>
+        <h3>30 derniers jours actifs</h3>
         <% if (byDay.length === 0) { %>
-          <div class="no-data">No data yet</div>
+          <div class="no-data">Aucune donnée</div>
         <% } else { %>
           <div class="day-chart">
             <% byDay.forEach(d => {

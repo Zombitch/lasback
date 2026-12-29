@@ -14,39 +14,71 @@ function formatUptime(seconds) {
   const m = Math.floor((seconds % 3600) / 60);
   const s = Math.floor(seconds % 60);
   const parts = [];
-  if (d) parts.push(`${d}d`);
+  if (d) parts.push(`${d}j`);
   if (h) parts.push(`${h}h`);
   if (m) parts.push(`${m}m`);
   parts.push(`${s}s`);
   return parts.join(' ');
 }
 
+// Group by calendar day and preserve the rolling 24-hour totals in the same query.
+function activity(model, start, since24h) {
+  return model.aggregate([
+    { $match: { createdAt: { $gte: start } } },
+    {
+      $group: {
+        _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+        count: { $sum: 1 },
+        recent: { $sum: { $cond: [{ $gte: ['$createdAt', since24h] }, 1, 0] } },
+      },
+    },
+  ]);
+}
+
 router.get('/', async (_req, res, next) => {
   try {
-    const [totalVisits, totalEvents, totalSaves, totalPlayers, totalFeatureFlags] =
-      await Promise.all([
-        Visit.countDocuments(),
-        Event.countDocuments(),
-        SaveVersion.countDocuments(),
-        Player.countDocuments(),
-        FeatureInterruptor.countDocuments(),
-      ]);
+    const today = new Date();
+    const dayMs = 86400000;
+    const since24h = new Date(today.getTime() - dayMs);
+    const midnight = new Date(today).setUTCHours(0, 0, 0, 0);
+    const days = Array.from({ length: 7 }, (_, i) => ({
+      date: new Date(midnight - (6 - i) * dayMs),
+    }));
 
-    // Events recorded in the last 24 h
-    const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
-    const [recentVisits, recentEvents] = await Promise.all([
-      Visit.countDocuments({ createdAt: { $gte: since24h } }),
-      Event.countDocuments({ createdAt: { $gte: since24h } }),
-    ]);
-
-    res.render('home', {
+    const [
       totalVisits,
       totalEvents,
       totalSaves,
       totalPlayers,
       totalFeatureFlags,
-      recentVisits,
-      recentEvents,
+      visits,
+      events,
+    ] = await Promise.all([
+      Visit.countDocuments(),
+      Event.countDocuments(),
+      SaveVersion.countDocuments(),
+      Player.countDocuments(),
+      FeatureInterruptor.countDocuments(),
+      activity(Visit, days[0].date, since24h),
+      activity(Event, days[0].date, since24h),
+    ]);
+
+    for (const day of days) {
+      const key = day.date.toISOString().slice(0, 10);
+      day.visits = visits.find((row) => row._id === key)?.count ?? 0;
+      day.events = events.find((row) => row._id === key)?.count ?? 0;
+    }
+
+    res.render('home', {
+      today,
+      days,
+      totalVisits,
+      totalEvents,
+      totalSaves,
+      totalPlayers,
+      totalFeatureFlags,
+      recentVisits: visits.reduce((sum, row) => sum + row.recent, 0),
+      recentEvents: events.reduce((sum, row) => sum + row.recent, 0),
       uptime: formatUptime(Math.floor(process.uptime())),
     });
   } catch (err) {

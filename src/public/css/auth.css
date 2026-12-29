@@ -1,0 +1,153 @@
+.auth {
+  display: grid;
+  grid-template-columns: 52fr 48fr;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+.landscape {
+  background: linear-gradient(#05102466, transparent 24%), url('/images/vallee.webp') 82% 36% / cover;
+  padding: clamp(2rem, 3.5vw, 4rem);
+}
+.landscape .brand { text-shadow: 0 1px 6px #06152c; }
+.auth-main { display: grid; place-items: center; padding: 3rem 2rem; }
+.auth-panel { width: min(100%, 410px); min-width: 0; }
+.auth-panel h1 {
+  font-size: clamp(2.15rem, 3.2vw, 2.875rem);
+  margin: 1rem 0 .75rem;
+}
+.subtitle { color: var(--muted); line-height: 1.6; margin-bottom: 2rem; }
+.auth label { display: block; font-size: .92rem; font-weight: 600; margin-bottom: .6rem; }
+.auth input { width: 100%; height: 54px; border-radius: 10px; }
+.username-field { position: relative; margin-bottom: 1.5rem; }
+.username-field .icon { position: absolute; top: 17px; left: 17px; color: var(--muted); }
+.username-field input { padding-left: 3rem; }
+.otp { position: relative; }
+.otp input { text-align: center; font: 600 1.4rem var(--heading); letter-spacing: .5em; }
+.digits { display: none; }
+.segmented { --gap: clamp(6px, .75vw, 11px); }
+.segmented input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: calc(100% + var(--gap));
+  padding: 0 0 0 calc((100% + var(--gap)) / 12 - .3em);
+  letter-spacing: calc((100cqw + var(--gap)) / 6 - 1ch);
+  text-align: left;
+  opacity: 0;
+}
+.segmented {
+  container-type: inline-size;
+}
+.segmented .digits {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--gap);
+  pointer-events: none;
+}
+.digits span {
+  display: grid;
+  place-items: center;
+  height: clamp(50px, 15cqw, 62px);
+  background: var(--field);
+  font: bold 1.45rem var(--heading);
+  border: 1px solid var(--field-line);
+  border-radius: 10px;
+}
+.digits span:empty::after { content: ''; width: .56rem; height: 2px; background: #748eab; }
+.otp:focus-within .active { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.otp:focus-within .selected { background: #32567f; }
+.auth button {
+  width: 100%;
+  margin-top: 2rem;
+  min-height: 54px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .75rem;
+  font-weight: 750;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.auth button:first-child, .auth input[type=hidden]:first-child + button { margin-top: 0; }
+.auth button:hover { background: #e1efff; }
+.cancel { display: block; text-align: center; margin-top: 1rem; color: var(--muted); }
+.steps, .steps li { display: flex; align-items: center; gap: .6rem; }
+.steps {
+  justify-content: center;
+  padding: 0;
+  margin: 2.25rem 0 0;
+  gap: 1rem;
+  color: var(--muted);
+  font-size: .85rem;
+  font-weight: 500;
+}
+.steps::before { content: ''; width: 3.5rem; height: 1px; background: var(--line); }
+.steps li:first-child { order: -1; color: var(--accent); }
+.steps li[aria-current] { color: var(--accent); }
+.steps span {
+  width: 23px;
+  height: 23px;
+  border: 1px solid #425d7a;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: .76rem;
+}
+.steps li[aria-current] span, .steps li:first-child span {
+  border-color: #c5e0ff66;
+  background: var(--accent-soft);
+}
+.steps .icon { width: 14px; }
+.error { color: var(--red); margin: -1rem 0 1.5rem; font-size: .94rem; }
+.setup-key { display: flex; align-items: center; gap: 1.25rem; margin-bottom: 1.5rem; }
+.setup-key img { border-radius: 8px; width: min(44%, 158px); height: auto; image-rendering: pixelated; }
+.setup-key summary { color: var(--accent); font-size: .9rem; }
+.setup-key code { display: block; overflow-wrap: anywhere; margin-top: .5rem; user-select: all; }
+@media (min-aspect-ratio: 9/4) {
+  .landscape { background-position: center 24%; }
+}
+@media (max-width: 800px), (max-aspect-ratio: 1/1) {
+  .auth {
+    --art-height: clamp(200px, 41svh, 54vw);
+    grid-template-columns: 1fr;
+    grid-template-rows: var(--art-height) 1fr;
+  }
+  .landscape {
+    padding: 1.4rem;
+    position: relative;
+    isolation: isolate;
+    background: linear-gradient(transparent 65%, var(--bg)), #061327;
+  }
+  .landscape::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(transparent 67%, var(--bg)), url('/images/vallee.webp') center 19% / cover;
+    width: min(100%, calc(1.65 * var(--art-height)));
+    margin-inline: auto;
+    mask-image: linear-gradient(90deg, transparent, black 12% 93%, transparent);
+  }
+  .landscape .brand { font-size: 1.14rem; gap: .6rem; }
+  .landscape .brand img { width: 26px; height: 30px; }
+  .auth-main { padding: 2rem 1.5rem; align-items: start; }
+  .auth-panel h1 { margin: .6rem 0; }
+  .subtitle { font-size: .94rem; margin-bottom: 1.5rem; }
+  .username-field { margin-bottom: 1.15rem; }
+  .auth button { margin-top: 1.5rem; }
+  .steps { gap: .7rem; margin-top: 1.6rem; font-size: .8rem; }
+  .steps::before { width: min(9vw, 3rem); }
+}
+
+@media (max-width: 440px) {
+  .auth { --art-height: clamp(200px, 32svh, 75vw); }
+  .auth-main { padding-top: 1.25rem; }
+  .landscape { padding-block: 1rem; }
+  .landscape::before {
+    width: 100%;
+    background: linear-gradient(#051024ab, transparent 43%, #09132133 71%, var(--bg)),
+                url('/images/vallee.webp') center 7% / cover;
+    mask-image: none;
+  }
+}

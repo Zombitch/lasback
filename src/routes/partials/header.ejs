@@ -1,27 +1,65 @@
+<%
+  const links = [
+    ['grid', '/', 'Vue d’ensemble'],
+    ['visits', '/dashboard/visits', 'Visites'],
+    ['analytics', '/dashboard/analytics', 'Événements'],
+    ['rank', '/dashboard/rank', 'Classements'],
+    ['saves', '/dashboard/saves', 'Sauvegardes'],
+    ['atlas', '/dashboard/luxatlasmap', 'Lux Atlas Map'],
+    ['flags', '/dashboard/feature-interruptors', 'Fonctionnalités'],
+    ['api', '/api', 'Console API']
+  ];
+%>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lux Anima Studio — Back Office</title>
+  <title><%= links.find(([id]) => id === active)[2] %> — Lux Anima Studio</title>
+  <link rel="icon" href="/images/emblem.svg" />
   <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/dashboard.css" />
 </head>
 <body>
-
-  <div class="topbar">
-    <a href="/" class="topbar-brand">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/>
-        <path d="M12 6v6l4 2"/>
-      </svg>
-      <span class="topbar-brand-name">Lux Anima Studio</span>
-      <span class="topbar-badge">Back Office</span>
-    </a>
-    <div class="topbar-actions">
-      <a href="/passkey/register" class="topbar-link">Clé d'accès</a>
-      <span class="topbar-env"><%= env %></span>
-      <form method="POST" action="/passkey/logout" class="logout-form">
-        <button type="submit">Déconnexion</button>
-      </form>
-    </div>
-  </div>
+  <header class="sidebar">
+    <a class="studio" href="/"><%- include('brand') %></a>
+    <span class="environment"><%= env %></span>
+    <button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="navigation">
+      <%- include('icon', { name: 'menu' }) %>
+    </button>
+    <nav id="navigation" aria-label="Menu principal">
+      <% for (const [id, href, label] of links) { %>
+        <% if (id === 'visits') { %><p>Activité</p><% } %>
+        <% if (id === 'rank') { %><p>Gestion</p><% } %>
+        <% if (id === 'api') { %><p>Outils</p><% } %>
+        <a href="<%= href %>" <% if (active === id) { %>aria-current="page"<% } %>>
+          <%- include('icon', { name: id }) %><%= label %>
+        </a>
+      <% } %>
+      <div class="account">
+        <a href="/passkey/register"><%- include('icon', { name: 'key' }) %> Clé d’accès</a>
+        <form method="POST" action="/passkey/logout">
+          <button type="submit"><%- include('icon', { name: 'exit' }) %> Déconnexion</button>
+        </form>
+      </div>
+    </nav>
+  </header>
+  <script>
+    const menuButton = document.querySelector('.menu');
+    menuButton.addEventListener('click', () => {
+      menuButton.setAttribute('aria-expanded', menuButton.getAttribute('aria-expanded') !== 'true');
+    });
+    function closeNavigation() { menuButton.setAttribute('aria-expanded', 'false'); }
+    for (const type of ['click', 'focusin']) {
+      document.addEventListener(type, event => {
+        if (!event.target.closest('.sidebar')) closeNavigation();
+      });
+    }
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menuButton.getAttribute('aria-expanded') === 'true') {
+        closeNavigation();
+        menuButton.focus();
+      }
+    });
+  </script>
+  <div class="workspace">

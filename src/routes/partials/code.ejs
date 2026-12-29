@@ -1,0 +1,9 @@
+<label for="code">Code de vérification</label>
+<div class="otp">
+  <input type="text" id="code" name="code" maxlength="6" pattern="[0-9]{6}" inputmode="numeric"
+    autocomplete="one-time-code" title="Saisissez les six chiffres du code" placeholder="000000"
+    required <% if (focusCode) { %>autofocus<% } %> />
+  <div class="digits" aria-hidden="true">
+    <% for (let i = 0; i < 6; i++) { %><span></span><% } %>
+  </div>
+</div>

@@ -1,44 +1,44 @@
-<%- include('../partials/header') %>
+<%- include('../partials/header', { active: 'visits' }) %>
 
   <main class="content">
     <section class="dashboard-header">
-      <p class="section-label dashboard-kicker">Traffic</p>
-      <h1>Visits Log</h1>
-      <p class="dashboard-sub">Detailed logs for selected period</p>
-      <div class="total">Total Visits: <%= visits.length.toLocaleString('fr-FR') %></div>
-      <a class="back-link" href="/dashboard/visits">← Back to yearly overview</a>
+      <p class="section-label dashboard-kicker">Activité</p>
+      <h1>Journal des visites</h1>
+      <p class="dashboard-sub"><%= period %> · UTC</p>
+      <div class="total">Visites · <%= visits.length.toLocaleString('fr-FR') %></div>
+      <a class="back-link" href="/dashboard/visits">← Toutes les années</a>
     </section>
 
     <section class="table-shell">
-      <table>
+      <table class="records">
         <thead>
           <tr>
             <th>#</th>
             <th>IP</th>
             <th>Agent</th>
             <th>URL</th>
-            <th>Origin</th>
-            <th>Lang</th>
-            <th>Visited At</th>
+            <th>Origine</th>
+            <th>Langue</th>
+            <th>Date de visite</th>
           </tr>
         </thead>
         <tbody>
           <% if (visits.length === 0) { %>
             <tr>
-              <td colspan="7" style="text-align:center; padding:1rem; color:#64748b;">
-                No visits yet
+              <td colspan="7" style="text-align:center; padding:1rem; color:var(--muted);">
+                Aucune visite enregistrée.
               </td>
             </tr>
           <% } else { %>
             <% visits.forEach((v, i) => { %>
               <tr>
-                <td><%= i + 1 %></td>
-                <td><%= v.ip || '-' %></td>
-                <td class="small"><%= v.agent || '-' %></td>
-                <td><%= v.url || '-' %></td>
-                <td><%= v.origin || '-' %></td>
-                <td><%= v.lang || '-' %></td>
-                <td class="timestamp"><%= v.createdAt.toLocaleString() %></td>
+                <td data-label="#"><%= i + 1 %></td>
+                <td data-label="IP"><%= v.ip || '-' %></td>
+                <td data-label="Agent" class="small"><%= v.agent || '-' %></td>
+                <td data-label="URL"><%= v.url || '-' %></td>
+                <td data-label="Origine"><%= v.origin || '-' %></td>
+                <td data-label="Langue"><%= v.lang || '-' %></td>
+                <td data-label="Date de visite" class="timestamp"><%= v.createdAt.toLocaleString('fr-FR', { timeZone: 'UTC' }) %></td>
               </tr>
             <% }) %>
           <% } %>

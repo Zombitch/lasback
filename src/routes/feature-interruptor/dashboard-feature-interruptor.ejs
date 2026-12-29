@@ -1,53 +1,52 @@
-<%- include('../partials/header') %>
+<%- include('../partials/header', { active: 'flags' }) %>
 
-<div class="content">
+<main class="content">
 
   <div class="dashboard-header">
-    <p class="dashboard-kicker section-label">Feature Interruptor</p>
-    <h1>Gestion des Feature Flags</h1>
-    <p class="dashboard-sub">Activer / désactiver des fonctionnalités par application. Les apps externes interrogent <code>GET /feature-interruptor?appId=…&featureId=…</code></p>
-    <a href="/" class="back-link">&larr; Retour à l'accueil</a>
+    <p class="dashboard-kicker section-label">Gestion</p>
+    <h1>Fonctionnalités</h1>
+    <p class="dashboard-sub">Activez ou désactivez les fonctionnalités de chaque application.</p>
   </div>
 
   <!-- Stats -->
   <div class="saves-stats">
     <div class="stat-card">
       <span class="stat-card-num"><%= total %></span>
-      <span class="stat-card-label">Total flags</span>
+      <span class="stat-card-label">Total</span>
     </div>
     <div class="stat-card">
-      <span class="stat-card-num" style="color:#22c55e"><%= enabledCount %></span>
-      <span class="stat-card-label">Activés</span>
+      <span class="stat-card-num" style="color:var(--green)" id="enabled"><%= enabledCount %></span>
+      <span class="stat-card-label">Activées</span>
     </div>
     <div class="stat-card">
-      <span class="stat-card-num" style="color:#ef4444"><%= total - enabledCount %></span>
-      <span class="stat-card-label">Désactivés</span>
+      <span class="stat-card-num" style="color:var(--red)" id="disabled"><%= total - enabledCount %></span>
+      <span class="stat-card-label">Désactivées</span>
     </div>
   </div>
 
   <!-- Create form -->
-  <div class="fi-create-card">
-    <h3>Nouveau Feature Interruptor</h3>
+  <details class="fi-create-card panel">
+    <summary>Ajouter une fonctionnalité</summary>
     <form id="fi-create-form" class="fi-form">
       <div class="fi-form-row">
         <div class="fi-field">
-          <label for="fi-appId">App ID *</label>
+          <label for="fi-appId">ID de l’application *</label>
           <input type="text" id="fi-appId" name="appId" required placeholder="my-game" class="filter-input" />
         </div>
         <div class="fi-field">
-          <label for="fi-appName">App Name</label>
+          <label for="fi-appName">Application</label>
           <input type="text" id="fi-appName" name="appName" placeholder="My Game" class="filter-input" />
         </div>
         <div class="fi-field">
-          <label for="fi-featureId">Feature ID *</label>
+          <label for="fi-featureId">ID de la fonctionnalité *</label>
           <input type="text" id="fi-featureId" name="featureId" required placeholder="dark-mode" class="filter-input" />
         </div>
         <div class="fi-field">
-          <label for="fi-featureName">Feature Name</label>
+          <label for="fi-featureName">Fonctionnalité</label>
           <input type="text" id="fi-featureName" name="featureName" placeholder="Dark Mode" class="filter-input" />
         </div>
         <div class="fi-field">
-          <label for="fi-value">Activé</label>
+          <label for="fi-value">Activée</label>
           <select id="fi-value" name="value" class="filter-input">
             <option value="true">Oui</option>
             <option value="false" selected>Non</option>
@@ -59,26 +58,26 @@
       </div>
       <p id="fi-create-error" class="fi-error" style="display:none"></p>
     </form>
-  </div>
+  </details>
 
   <!-- Feature list grouped by App -->
   <% const groupKeys = Object.keys(grouped).sort(); %>
   <% if (groupKeys.length === 0) { %>
-    <div class="no-data">Aucun feature interruptor configuré.</div>
+    <div class="no-data">Aucune fonctionnalité configurée.</div>
   <% } else { %>
     <% for (const groupName of groupKeys) { %>
       <div class="fi-group">
         <div class="fi-group-header">
           <h2><%= groupName %></h2>
-          <span class="fi-group-count"><%= grouped[groupName].length %> flag<%= grouped[groupName].length > 1 ? 's' : '' %></span>
+          <span class="fi-group-count"><%= grouped[groupName].length %> fonctionnalité<%= grouped[groupName].length > 1 ? 's' : '' %></span>
         </div>
         <div class="table-shell">
-          <table>
+          <table class="records">
             <thead>
               <tr>
-                <th>App ID</th>
-                <th>Feature ID</th>
-                <th>Feature Name</th>
+                <th>ID de l’application</th>
+                <th>ID de la fonctionnalité</th>
+                <th>Fonctionnalité</th>
                 <th>Statut</th>
                 <th>Mis à jour</th>
                 <th>Actions</th>
@@ -87,23 +86,23 @@
             <tbody>
               <% for (const f of grouped[groupName]) { %>
                 <tr id="fi-row-<%= f._id %>">
-                  <td><code><%= f.appId %></code></td>
-                  <td><code><%= f.featureId %></code></td>
-                  <td><%= f.featureName || '—' %></td>
-                  <td>
-                    <span class="fi-badge <%= f.value ? 'fi-badge-on' : 'fi-badge-off' %>"
+                  <td data-label="ID de l’application"><code><%= f.appId %></code></td>
+                  <td data-label="ID de la fonctionnalité"><code><%= f.featureId %></code></td>
+                  <td data-label="Fonctionnalité"><%= f.featureName || '—' %></td>
+                  <td data-label="Statut">
+                    <button type="button" class="fi-badge <%= f.value ? 'fi-badge-on' : 'fi-badge-off' %>"
                           data-id="<%= f._id %>"
                           data-value="<%= f.value %>"
                           data-action="toggle"
-                          title="Cliquer pour basculer">
-                      <%= f.value ? 'ON' : 'OFF' %>
-                    </span>
+                          aria-label="<%= f.featureName || f.featureId %>" aria-pressed="<%= f.value %>">
+                      <%= f.value ? 'Oui' : 'Non' %>
+                    </button>
                   </td>
-                  <td class="timestamp"><%= new Date(f.updatedAt).toLocaleString('fr-FR') %></td>
-                  <td>
+                  <td data-label="Mis à jour" class="timestamp"><%= new Date(f.updatedAt).toLocaleString('fr-FR') %></td>
+                  <td data-label="Actions">
                     <a href="#" class="action-link" data-action="edit" data-id="<%= f._id %>">Modifier</a>
                     &nbsp;
-                    <a href="#" class="action-link" style="color:#f87171" data-action="delete" data-id="<%= f._id %>">Supprimer</a>
+                    <a href="#" class="action-link" style="color:var(--red)" data-action="delete" data-id="<%= f._id %>">Supprimer</a>
                   </td>
                 </tr>
               <% } %>
@@ -114,33 +113,33 @@
     <% } %>
   <% } %>
 
-</div>
+</main>
 
 <!-- Edit modal -->
-<div id="fi-modal" class="fi-modal" style="display:none">
+<dialog id="fi-modal" aria-labelledby="edit-title">
   <div class="fi-modal-content">
-    <h3>Modifier le Feature Interruptor</h3>
+    <h3 id="edit-title">Modifier la fonctionnalité</h3>
     <form id="fi-edit-form" class="fi-form">
       <input type="hidden" id="fi-edit-id" />
       <div class="fi-form-row">
         <div class="fi-field">
-          <label for="fi-edit-appId">App ID *</label>
+          <label for="fi-edit-appId">ID de l’application *</label>
           <input type="text" id="fi-edit-appId" required class="filter-input" />
         </div>
         <div class="fi-field">
-          <label for="fi-edit-appName">App Name</label>
+          <label for="fi-edit-appName">Application</label>
           <input type="text" id="fi-edit-appName" class="filter-input" />
         </div>
         <div class="fi-field">
-          <label for="fi-edit-featureId">Feature ID *</label>
+          <label for="fi-edit-featureId">ID de la fonctionnalité *</label>
           <input type="text" id="fi-edit-featureId" required class="filter-input" />
         </div>
         <div class="fi-field">
-          <label for="fi-edit-featureName">Feature Name</label>
+          <label for="fi-edit-featureName">Fonctionnalité</label>
           <input type="text" id="fi-edit-featureName" class="filter-input" />
         </div>
         <div class="fi-field">
-          <label for="fi-edit-value">Activé</label>
+          <label for="fi-edit-value">Activée</label>
           <select id="fi-edit-value" class="filter-input">
             <option value="true">Oui</option>
             <option value="false">Non</option>
@@ -154,7 +153,7 @@
       </div>
     </form>
   </div>
-</div>
+</dialog>
 
 <script>
   // ── Create ──────────────────────────────────────────────────
@@ -193,21 +192,37 @@
     const current = el.dataset.value === 'true';
     const newVal = !current;
 
-    const res = await fetch('/admin/feature-interruptors/' + id, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ value: newVal }),
-    });
-    const data = await res.json();
-    if (data.success) {
+    el.disabled = true;
+    try {
+      const res = await fetch('/admin/feature-interruptors/' + id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ value: newVal }),
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error();
+      const feature = allFeatures.find(f => f._id === id);
+      feature.value = newVal;
+      if (data.feature?.updatedAt) {
+        el.closest('tr').querySelector('.timestamp').textContent =
+          new Date(data.feature.updatedAt).toLocaleString('fr-FR');
+      }
+      const enabled = allFeatures.filter(f => f.value).length;
+      document.getElementById('enabled').textContent = enabled;
+      document.getElementById('disabled').textContent = allFeatures.length - enabled;
       el.dataset.value = String(newVal);
-      el.textContent = newVal ? 'ON' : 'OFF';
+      el.setAttribute('aria-pressed', newVal);
+      el.textContent = newVal ? 'Oui' : 'Non';
       el.className = 'fi-badge ' + (newVal ? 'fi-badge-on' : 'fi-badge-off');
+    } catch {
+      alert('Impossible de modifier la fonctionnalité. Veuillez réessayer.');
+    } finally {
+      el.disabled = false;
     }
   }
 
   // ── Edit modal ─────────────────────────────────────────────
-  let allFeatures = <%- JSON.stringify(Object.values(grouped).flat()).replace(/</g, '\\u003c') %>;
+  const allFeatures = <%- JSON.stringify(Object.values(grouped).flat()).replace(/</g, '\\u003c') %>;
 
   function editFeature(id) {
     const f = allFeatures.find(x => x._id === id);
@@ -219,11 +234,11 @@
     document.getElementById('fi-edit-featureName').value = f.featureName || '';
     document.getElementById('fi-edit-value').value = String(f.value);
     document.getElementById('fi-edit-error').style.display = 'none';
-    document.getElementById('fi-modal').style.display = 'flex';
+    document.getElementById('fi-modal').showModal();
   }
 
   function closeModal() {
-    document.getElementById('fi-modal').style.display = 'none';
+    document.getElementById('fi-modal').close();
   }
 
   document.getElementById('fi-edit-form').addEventListener('submit', async (e) => {
@@ -258,7 +273,7 @@
 
   // ── Delete ─────────────────────────────────────────────────
   async function deleteFeature(id) {
-    if (!confirm('Supprimer ce feature interruptor ?')) return;
+    if (!confirm('Supprimer cette fonctionnalité ?')) return;
 
     const res = await fetch('/admin/feature-interruptors/' + id, {
       method: 'DELETE',
@@ -266,8 +281,7 @@
     const data = await res.json();
 
     if (data.success) {
-      const row = document.getElementById('fi-row-' + id);
-      if (row) row.remove();
+      location.reload();
     }
   }
 

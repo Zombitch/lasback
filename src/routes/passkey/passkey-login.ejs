@@ -1,39 +1,14 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Clé d'accès — Lux Anima Studio</title>
-  <link rel="stylesheet" href="/css/style.css" />
-</head>
-<body class="centered">
+<%- include('../partials/auth-header', {
+  title: 'Clé d’accès',
+  description: 'Confirmez votre identité avec votre clé d’accès pour terminer la connexion.'
+}) %>
 
-  <div class="card">
-    <div class="card-icon">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
-      </svg>
-    </div>
+<p class="error" role="alert" id="passkey-error" <% if (!error) { %>hidden<% } %>><%= error %></p>
+<form method="POST" action="/passkey/login" id="passkey-form" data-kind="authentication" autocomplete="off">
+  <input type="hidden" name="credential" id="credential" />
+  <button type="submit"><%- include('../partials/icon', { name: 'key' }) %> Utiliser ma clé d’accès</button>
+</form>
 
-    <h1>Clé d'accès</h1>
-    <p class="subtitle">
-      Confirmez votre clé d'accès pour ouvrir le back-office.
-      Le code à 6 chiffres ne suffit pas.
-    </p>
-
-    <div class="error" id="passkey-error" <% if (typeof error === 'undefined' || !error) { %>hidden<% } %>>
-      <%= typeof error !== 'undefined' && error ? error : '' %>
-    </div>
-
-    <form method="POST" action="/passkey/login" id="passkey-form" data-kind="authentication" autocomplete="off">
-      <input type="hidden" name="credential" id="credential" />
-      <button type="submit">Se connecter avec une clé d'accès</button>
-    </form>
-
-    <div class="brand">Lux Anima Studio — Back Office</div>
-  </div>
-
-  <script type="application/json" id="passkey-options"><%- optionsJson %></script>
-  <script src="/js/passkey.js" defer></script>
-</body>
-</html>
+<script type="application/json" id="passkey-options"><%- optionsJson %></script>
+<script src="/js/passkey.js" defer></script>
+<%- include('../partials/auth-footer', { step: 2 }) %>

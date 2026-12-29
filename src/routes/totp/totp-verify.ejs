@@ -1,58 +1,12 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Authentification TOTP — Lux Anima Studio</title>
-  <link rel="stylesheet" href="/css/style.css" />
-</head>
-<body class="centered">
+<%- include('../partials/auth-header', {
+  title: 'Connexion',
+  description: 'Saisissez votre identifiant et le code à 6 chiffres de votre application d’authentification.'
+}) %>
 
-  <div class="card">
-    <div class="card-icon">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-      </svg>
-    </div>
+<% if (locals.error) { %><p role="alert" class="error"><%= error %></p><% } %>
+<form method="POST" action="/totp/verify">
+  <%- include('../partials/identity', { username: locals.username || '' }) %>
+  <button type="submit">Continuer <%- include('../partials/icon', { name: 'arrow' }) %></button>
+</form>
 
-    <h1>Authentification</h1>
-    <p class="subtitle">
-      Entrez votre nom d'utilisateur et le code à 6 chiffres généré par votre application d'authentification.
-    </p>
-
-    <% if (typeof error !== 'undefined' && error) { %>
-      <div class="error"><%= error %></div>
-    <% } %>
-
-    <form method="POST" action="/totp/verify" autocomplete="off">
-      <label for="username">Nom d'utilisateur</label>
-      <input
-        type="text"
-        id="username"
-        name="username"
-        placeholder="admin"
-        value="<%= typeof username !== 'undefined' ? username : '' %>"
-        maxlength="100"
-        required
-        autofocus
-      />
-      <label for="code">Code TOTP</label>
-      <input
-        type="text"
-        id="code"
-        name="code"
-        class="otp-input"
-        placeholder="000000"
-        maxlength="6"
-        pattern="[0-9]{6}"
-        inputmode="numeric"
-        required
-      />
-      <button type="submit">Vérifier</button>
-    </form>
-
-    <div class="brand">Lux Anima Studio — Back Office</div>
-  </div>
-
-</body>
-</html>
+<%- include('../partials/auth-footer', { step: 1 }) %>

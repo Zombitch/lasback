@@ -1,473 +1,51 @@
-<%- include('../partials/header') %>
-<%- include('../partials/home-hero') %>
-
-<%- include('../partials/home-tabs', { active: 'api' }) %>
-
-  <!-- Analytics -->
-  <div class="section-label">Analytics</div>
-  <div class="nav-grid">
-
-    <div class="nav-card" data-api-id="analytics-event" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon teal">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/analytics/event</p>
-          <span class="nav-card-tag api-method-POST">POST</span>
-        </div>
-        <p class="nav-card-desc">Envoyer un événement depuis un jeu ou un site. Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code></p>
-      </div>
-    </div>
-
-    <div class="nav-card" data-api-id="analytics-events" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon teal">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M4 6h16M4 12h16M4 18h10"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/analytics/events</p>
-          <span class="nav-card-tag api-method-GET">GET</span>
-        </div>
-        <p class="nav-card-desc">Liste paginée des événements, filtrable par source / action / userId / dates. Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code></p>
-      </div>
-    </div>
-
-    <div class="nav-card" data-api-id="analytics-stats" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon teal">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-          <polyline points="14 2 14 8 20 8"/>
-          <line x1="16" y1="13" x2="8" y2="13"/>
-          <line x1="16" y1="17" x2="8" y2="17"/>
-          <polyline points="10 9 9 9 8 9"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/analytics/stats</p>
-          <span class="nav-card-tag api-method-GET">GET</span>
-        </div>
-        <p class="nav-card-desc">Stats agrégées filtrables par source, action, dates. Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code></p>
-      </div>
-    </div>
-
+<%- include('../partials/header', { active: 'api' }) %>
+<main class="content">
+  <header class="dashboard-header">
+    <p class="section-label">Outils</p>
+    <h1>Console API</h1>
+    <p class="dashboard-sub">Les requêtes sont envoyées à l’environnement <strong><%= env %></strong>. Les modifications prennent effet immédiatement.</p>
+  </header>
+  <div class="api-search">
+    <%- include('../partials/icon', { name: 'search' }) %>
+    <input type="search" id="search" aria-label="Rechercher une requête" placeholder="Rechercher une méthode, un chemin…" />
+    <output for="search"><%= Object.keys(apiSpecs).length %></output>
   </div>
+  <%
+    const groups = {
+      analytics: 'Événements', rank: 'Classements', auth: 'Comptes joueurs',
+      saves: 'Sauvegardes', feature: 'Fonctionnalités', luxatlasmap: 'Lux Atlas Map', visit: 'Visites'
+    };
+    const sections = new Map();
+    for (const [id, spec] of Object.entries(apiSpecs)) {
+      const prefix = id.split('-')[0];
+      const category = groups[prefix] || prefix;
+      if (!sections.has(category)) sections.set(category, []);
+      sections.get(category).push({ id, ...spec });
+    }
+  %>
+  <% for (const [label, endpoints] of sections) { %>
+    <section class="api-group">
+      <h2><%= label %></h2>
+      <% for (const endpoint of endpoints) { %>
+        <button type="button" class="endpoint" data-api-id="<%= endpoint.id %>" aria-haspopup="dialog">
+          <span class="api-method api-method-<%= endpoint.method %>"><%= endpoint.method %></span>
+          <code><%= endpoint.path %></code>
+          <% if (endpoint.requiresJwt) { %><small>JWT</small><% } %>
+          <%- include('../partials/icon', { name: 'chevron' }) %>
+        </button>
+      <% } %>
+    </section>
+  <% } %>
+  <p class="no-data" id="no-results" hidden>Aucune requête trouvée. Essayez un autre terme.</p>
+</main>
 
-  <!-- Rank -->
-  <div class="section-label">Rank</div>
-  <div class="nav-grid">
-
-    <div class="nav-card" data-api-id="rank-post" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon amber">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 2l3 6 6 1-4.5 4.5L18 20l-6-3-6 3 1.5-6.5L3 9l6-1z"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/rank</p>
-          <span class="nav-card-tag api-method-POST">POST</span>
-        </div>
-        <p class="nav-card-desc">Envoyer une soumission de valeurs classées. Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code></p>
-      </div>
-    </div>
-
-    <div class="nav-card" data-api-id="rank-get" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon amber">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 2l3 6 6 1-4.5 4.5L18 20l-6-3-6 3 1.5-6.5L3 9l6-1z"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/rank</p>
-          <span class="nav-card-tag api-method-GET">GET</span>
-        </div>
-        <p class="nav-card-desc">Position d'un userId pour un label et une source donnés (égalités départagées par additionalLabels), plus 5 entrées au-dessus / en dessous. Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code></p>
-      </div>
-    </div>
-
+<dialog id="api-info-modal" aria-labelledby="api-info-title">
+  <div class="json-modal-header">
+    <h3 id="api-info-title"></h3>
+    <button type="button" class="json-modal-close" id="api-info-close" aria-label="Fermer">&times;</button>
   </div>
-
-  <!-- Cloud Saves -->
-  <div class="section-label">Cloud Saves</div>
-  <div class="nav-grid">
-
-    <div class="nav-card" data-api-id="auth-register" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon green">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-          <polyline points="17 21 17 13 7 13 7 21"/>
-          <polyline points="7 3 7 8 15 8"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/v1/auth/register</p>
-          <span class="nav-card-tag api-method-POST">POST</span>
-        </div>
-        <p class="nav-card-desc">Créer un compte joueur. Retourne access + refresh token. Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code></p>
-      </div>
-    </div>
-
-    <div class="nav-card" data-api-id="auth-login" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon green">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-          <polyline points="17 21 17 13 7 13 7 21"/>
-          <polyline points="7 3 7 8 15 8"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/v1/auth/login</p>
-          <span class="nav-card-tag api-method-POST">POST</span>
-        </div>
-        <p class="nav-card-desc">Se connecter et recevoir access + refresh token. Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code></p>
-      </div>
-    </div>
-
-    <div class="nav-card" data-api-id="auth-refresh" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon green">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-          <polyline points="17 21 17 13 7 13 7 21"/>
-          <polyline points="7 3 7 8 15 8"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/v1/auth/refresh</p>
-          <span class="nav-card-tag api-method-POST">POST</span>
-        </div>
-        <p class="nav-card-desc">Renouveler les tokens avec un refresh token. Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code></p>
-      </div>
-    </div>
-
-    <div class="nav-card" data-api-id="auth-logout" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon green">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-          <polyline points="17 21 17 13 7 13 7 21"/>
-          <polyline points="7 3 7 8 15 8"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/v1/auth/logout</p>
-          <span class="nav-card-tag api-method-POST">POST</span>
-        </div>
-        <p class="nav-card-desc">Invalider la session. Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code></p>
-      </div>
-    </div>
-
-    <div class="nav-card" data-api-id="saves-create" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon green">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-          <polyline points="17 21 17 13 7 13 7 21"/>
-          <polyline points="7 3 7 8 15 8"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/v1/games/:gameId/saves/:slotKey</p>
-          <span class="nav-card-tag api-method-POST">POST</span>
-        </div>
-        <p class="nav-card-desc">Créer une nouvelle version de sauvegarde pour le joueur authentifié. Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code> + JWT</p>
-      </div>
-    </div>
-
-    <div class="nav-card" data-api-id="saves-delete" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon green">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="3 6 5 6 21 6"/>
-          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-          <path d="M10 11v6M14 11v6"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/v1/games/:gameId/saves/:slotKey</p>
-          <span class="nav-card-tag api-method-DELETE">DELETE</span>
-        </div>
-        <p class="nav-card-desc">Supprimer un slot et toutes ses versions (propriétaire uniquement). Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code> + JWT</p>
-      </div>
-    </div>
-
-    <div class="nav-card" data-api-id="saves-latest" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon green">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-          <polyline points="17 21 17 13 7 13 7 21"/>
-          <polyline points="7 3 7 8 15 8"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/v1/games/:gameId/saves/:slotKey/latest</p>
-          <span class="nav-card-tag api-method-GET">GET</span>
-        </div>
-        <p class="nav-card-desc">Récupérer la dernière sauvegarde d'un slot (payload complet). Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code> + JWT</p>
-      </div>
-    </div>
-
-    <div class="nav-card" data-api-id="saves-list" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon green">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-          <polyline points="17 21 17 13 7 13 7 21"/>
-          <polyline points="7 3 7 8 15 8"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/v1/games/:gameId/saves/:slotKey</p>
-          <span class="nav-card-tag api-method-GET">GET</span>
-        </div>
-        <p class="nav-card-desc">Lister les métadonnées de versions d'un slot (sans payload). Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code> + JWT</p>
-      </div>
-    </div>
-
-    <div class="nav-card" data-api-id="saves-version" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon green">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-          <polyline points="17 21 17 13 7 13 7 21"/>
-          <polyline points="7 3 7 8 15 8"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/v1/games/:gameId/saves/:slotKey/:version</p>
-          <span class="nav-card-tag api-method-GET">GET</span>
-        </div>
-        <p class="nav-card-desc">Récupérer une version spécifique (payload complet). Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code> + JWT</p>
-      </div>
-    </div>
-
-  </div>
-
-  <!-- Feature Interruptor -->
-  <div class="section-label">Feature Interruptor</div>
-  <div class="nav-grid">
-
-    <div class="nav-card" data-api-id="feature-get" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon amber">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M18.36 6.64A9 9 0 1 1 5.64 18.36"/>
-          <circle cx="12" cy="12" r="1"/>
-          <line x1="12" y1="8" x2="12" y2="2"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/feature-interruptor</p>
-          <span class="nav-card-tag api-method-GET">GET</span>
-        </div>
-        <p class="nav-card-desc">Statut activé/désactivé d'une fonctionnalité pour une app donnée. Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code></p>
-      </div>
-    </div>
-
-  </div>
-
-  <!-- Lux Atlas Map -->
-  <div class="section-label">Lux Atlas Map</div>
-  <div class="nav-grid">
-
-    <div class="nav-card" data-api-id="luxatlasmap-list" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon blue">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
-          <line x1="8" y1="2" x2="8" y2="18"/>
-          <line x1="16" y1="6" x2="16" y2="22"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/luxatlasmap</p>
-          <span class="nav-card-tag api-method-GET">GET</span>
-        </div>
-        <p class="nav-card-desc">Lister les story maps. Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code></p>
-      </div>
-    </div>
-
-    <div class="nav-card" data-api-id="luxatlasmap-get" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon blue">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
-          <line x1="8" y1="2" x2="8" y2="18"/>
-          <line x1="16" y1="6" x2="16" y2="22"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/luxatlasmap/:mapId</p>
-          <span class="nav-card-tag api-method-GET">GET</span>
-        </div>
-        <p class="nav-card-desc">Récupérer une story map complète. Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code></p>
-      </div>
-    </div>
-
-    <div class="nav-card" data-api-id="luxatlasmap-create" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon blue">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
-          <line x1="8" y1="2" x2="8" y2="18"/>
-          <line x1="16" y1="6" x2="16" y2="22"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/luxatlasmap</p>
-          <span class="nav-card-tag api-method-POST">POST</span>
-        </div>
-        <p class="nav-card-desc">Créer une story map (renvoie le mapId). Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code></p>
-      </div>
-    </div>
-
-    <div class="nav-card" data-api-id="luxatlasmap-update" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon blue">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
-          <line x1="8" y1="2" x2="8" y2="18"/>
-          <line x1="16" y1="6" x2="16" y2="22"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/luxatlasmap/:mapId</p>
-          <span class="nav-card-tag api-method-PUT">PUT</span>
-        </div>
-        <p class="nav-card-desc">Remplacer une story map (verrou optimiste via updatedAt). Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code></p>
-      </div>
-    </div>
-
-    <div class="nav-card" data-api-id="luxatlasmap-update-card" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon blue">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
-          <line x1="8" y1="2" x2="8" y2="18"/>
-          <line x1="16" y1="6" x2="16" y2="22"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/luxatlasmap/:mapId/cards/:cardId</p>
-          <span class="nav-card-tag api-method-PATCH">PATCH</span>
-        </div>
-        <p class="nav-card-desc">Modifier une carte (champs fournis uniquement). Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code></p>
-      </div>
-    </div>
-
-    <div class="nav-card" data-api-id="luxatlasmap-clear" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon blue">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
-          <line x1="8" y1="2" x2="8" y2="18"/>
-          <line x1="16" y1="6" x2="16" y2="22"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/luxatlasmap/:mapId/content</p>
-          <span class="nav-card-tag api-method-DELETE">DELETE</span>
-        </div>
-        <p class="nav-card-desc">Vider une story map (chapters + cards), garder le document. Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code></p>
-      </div>
-    </div>
-
-    <div class="nav-card" data-api-id="luxatlasmap-delete" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon blue">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
-          <line x1="8" y1="2" x2="8" y2="18"/>
-          <line x1="16" y1="6" x2="16" y2="22"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/luxatlasmap/:mapId</p>
-          <span class="nav-card-tag api-method-DELETE">DELETE</span>
-        </div>
-        <p class="nav-card-desc">Supprimer une story map entièrement (contenu + document). Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code></p>
-      </div>
-    </div>
-
-    <div class="nav-card" data-api-id="luxatlasmap-delete-card" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon blue">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
-          <line x1="8" y1="2" x2="8" y2="18"/>
-          <line x1="16" y1="6" x2="16" y2="22"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/luxatlasmap/:mapId/cards/:cardId</p>
-          <span class="nav-card-tag api-method-DELETE">DELETE</span>
-        </div>
-        <p class="nav-card-desc">Supprimer une carte (nettoie les linkedTo). Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code></p>
-      </div>
-    </div>
-
-  </div>
-
-  <!-- Visits -->
-  <div class="section-label">Visits</div>
-  <div class="nav-grid">
-
-    <div class="nav-card" data-api-id="visit-post" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon blue">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="20" x2="18" y2="10"/>
-          <line x1="12" y1="20" x2="12" y2="4"/>
-          <line x1="6"  y1="20" x2="6"  y2="14"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/visit</p>
-          <span class="nav-card-tag api-method-POST">POST</span>
-        </div>
-        <p class="nav-card-desc">Enregistrer une visite (url, langue, origine). Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code></p>
-      </div>
-    </div>
-
-    <div class="nav-card" data-api-id="visit-get" role="button" tabindex="0" aria-haspopup="dialog">
-      <div class="nav-card-icon blue">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="20" x2="18" y2="10"/>
-          <line x1="12" y1="20" x2="12" y2="4"/>
-          <line x1="6"  y1="20" x2="6"  y2="14"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <div class="nav-card-top">
-          <p class="nav-card-title nav-card-title-code">/visit</p>
-          <span class="nav-card-tag api-method-GET">GET</span>
-        </div>
-        <p class="nav-card-desc">Lister les 500 dernières visites. Requiert <code style="font-size:0.7rem; color:#f59e0b;">x-api-key</code></p>
-      </div>
-    </div>
-
-  </div>
-
-  <!-- API reference + live tester popin -->
-  <div id="api-info-modal" class="fi-modal api-modal" style="display:none">
-    <div class="fi-modal-content api-modal-content">
-      <div class="json-modal-header">
-        <h3 id="api-info-title">API reference</h3>
-        <button type="button" class="json-modal-close" id="api-info-close" aria-label="Close">&times;</button>
-      </div>
-      <div id="api-info-body" class="api-info-body"></div>
-    </div>
-  </div>
+  <div id="api-info-body"></div>
+</dialog>
 
   <script>
     // Server-authoritative registry (src/routes/home/api-registry.js) — method,
@@ -476,6 +54,26 @@
     // raw path. Keeping one source of truth is what makes "try it" safe.
     const apiSpecs = <%- JSON.stringify(apiSpecs) %>;
     const JWT_STORAGE_KEY = 'lasTestJwt';
+
+    const apiDialog = document.getElementById('api-info-modal');
+    const normalize = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    document.getElementById('search').addEventListener('input', event => {
+      const terms = normalize(event.target.value).trim().split(/\s+/);
+      let count = 0;
+      for (const group of document.querySelectorAll('.api-group')) {
+        const heading = group.querySelector('h2').textContent;
+        const before = count;
+        for (const row of group.querySelectorAll('.endpoint')) {
+          const spec = apiSpecs[row.dataset.apiId];
+          const text = normalize([heading, row.textContent, spec.description].join(' '));
+          row.hidden = !terms.every(term => text.includes(term));
+          if (!row.hidden) count++;
+        }
+        group.hidden = before === count;
+      }
+      document.querySelector('.api-search output').value = count;
+      document.getElementById('no-results').hidden = count > 0;
+    });
 
     let currentApiId = null;
 
@@ -533,18 +131,13 @@
     // ── "Try it" form ──────────────────────────────────────────────────────
     function fieldGroup(labelText, required, inputHtml, note) {
       return '<div class="api-field-group">' +
-        `<label>${escapeHtml(labelText)}${required ? ' <span class="api-field-required">*</span>' : ''}</label>` +
-        inputHtml +
+        `<label>${escapeHtml(labelText)}${required ? ' <span class="api-field-required">*</span>' : ''}${inputHtml}</label>` +
         (note ? `<span class="api-field-note">${escapeHtml(note)}</span>` : '') +
         '</div>';
     }
 
     function buildPanel(spec) {
       const parts = [];
-
-      parts.push(
-        `<div class="api-endpoint"><span class="api-method api-method-${escapeHtml(spec.method)}">${escapeHtml(spec.method)}</span><code>${escapeHtml(spec.path)}</code></div>`
-      );
 
       if (spec.description) {
         parts.push(`<p class="api-description">${escapeHtml(spec.description)}</p>`);
@@ -561,7 +154,7 @@
 
       if (spec.params && spec.params.length) {
         parts.push(
-          '<div class="api-info-section"><h4>Path params</h4>' +
+          '<div class="api-info-section"><h4>Paramètres du chemin</h4>' +
           spec.params.map((p) => fieldGroup(
             p.name,
             true,
@@ -574,7 +167,7 @@
 
       if (spec.query && spec.query.length) {
         parts.push(
-          '<div class="api-info-section"><h4>Query params</h4>' +
+          '<div class="api-info-section"><h4>Paramètres de requête</h4>' +
           spec.query.map((q) => fieldGroup(
             q.name,
             /requis/i.test(q.note || ''),
@@ -587,8 +180,8 @@
 
       if (spec.body !== undefined) {
         parts.push(
-          '<div class="api-info-section"><h4>Body (JSON)</h4>' +
-          '<textarea class="api-textarea" data-field="body" rows="9" spellcheck="false"></textarea></div>'
+          '<div class="api-info-section"><h4><label for="api-payload">Corps (JSON)</label></h4>' +
+          '<textarea id="api-payload" class="api-textarea" data-field="body" rows="9" spellcheck="false"></textarea></div>'
         );
         if (spec.bodyNote) {
           parts.push(`<div class="api-note">${escapeHtml(spec.bodyNote)}</div>`);
@@ -629,17 +222,16 @@
         jwtField.value = sessionStorage.getItem(JWT_STORAGE_KEY) || '';
       }
 
-      document.getElementById('api-info-modal').style.display = 'flex';
+      apiDialog.showModal();
+      apiDialog.scrollTop = 0;
     }
 
-    function closeApiModal() {
-      document.getElementById('api-info-modal').style.display = 'none';
-      currentApiId = null;
-    }
+    function closeApiModal() { apiDialog.close(); }
 
     // ── Firing the request through the server-side proxy ───────────────────
     async function sendApiRequest() {
-      const spec = apiSpecs[currentApiId];
+      const apiId = currentApiId;
+      const spec = apiSpecs[apiId];
       if (!spec) return;
 
       const bodyEl = document.getElementById('api-info-body');
@@ -659,7 +251,7 @@
             try {
               bodyValue = JSON.parse(raw);
             } catch (e) {
-              bodyParseError = `Body JSON invalide : ${e.message}`;
+              bodyParseError = `JSON invalide : ${e.message}`;
             }
           }
         } else if (field.startsWith('param:')) {
@@ -687,7 +279,7 @@
         const res = await fetch('/dashboard/api-tester', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ apiId: currentApiId, params, query, body: bodyValue, jwt }),
+          body: JSON.stringify({ apiId, params, query, body: bodyValue, jwt }),
         });
         const data = await res.json();
 
@@ -703,7 +295,7 @@
         const statusClass = status < 300 ? 'ok' : status < 500 ? 'warn' : 'err';
 
         let capturedNote = '';
-        if ((currentApiId === 'auth-login' || currentApiId === 'auth-register' || currentApiId === 'auth-refresh') && respBody && respBody.accessToken) {
+        if ((apiId === 'auth-login' || apiId === 'auth-register' || apiId === 'auth-refresh') && respBody && respBody.accessToken) {
           sessionStorage.setItem(JWT_STORAGE_KEY, respBody.accessToken);
           capturedNote = '<div class="api-note">JWT capturé — pré-rempli automatiquement pour les endpoints Cloud Saves. Copie le refreshToken pour tester /refresh et /logout.</div>';
         }
@@ -714,10 +306,11 @@
           '<div class="json-tree" id="api-response-tree"></div>' +
           (truncated ? '<div class="api-note">Réponse tronquée (trop volumineuse).</div>' : '');
 
-        document.getElementById('api-response-tree').appendChild(renderJsonValue(respBody, undefined, 0));
+        responseEl.querySelector('.json-tree').appendChild(renderJsonValue(respBody, undefined, 0));
       } catch (err) {
         responseEl.innerHTML = `<div class="api-resp-status err">Erreur</div><p class="api-description">${escapeHtml(err.message)}</p>`;
       } finally {
+        if (responseEl.isConnected && apiDialog.open) responseEl.scrollIntoView({ block: 'nearest' });
         sendBtn.disabled = false;
         sendBtn.textContent = 'Envoyer la requête';
       }
@@ -734,17 +327,6 @@
         return;
       }
       if (e.target.id === 'api-info-modal') closeApiModal();
-    });
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        closeApiModal();
-        return;
-      }
-      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-api-id]')) {
-        e.preventDefault();
-        openApiModal(e.target.dataset.apiId);
-      }
     });
 
     document.getElementById('api-info-close').addEventListener('click', closeApiModal);

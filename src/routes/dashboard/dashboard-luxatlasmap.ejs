@@ -1,0 +1,81 @@
+<%- include('../partials/header', { active: 'atlas' }) %>
+<%
+  const origin = env === 'production' ? 'https://lam.luxanimastudio.com' : 'https://dev.front.vinais.ovh';
+  const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' });
+%>
+<main class="content atlas">
+  <header class="dashboard-header">
+    <p class="section-label">Gestion</p>
+    <h1>Lux Atlas Map</h1>
+    <p class="dashboard-sub">Maps classées par date de modification, de la plus récente à la plus ancienne.</p>
+  </header>
+
+  <div class="api-search">
+    <%- include('../partials/icon', { name: 'search' }) %>
+    <input type="search" id="map-search" aria-label="Rechercher par titre ou mapId"
+           placeholder="Titre ou mapId" />
+    <output for="map-search" id="map-count"><%= maps.length %></output>
+  </div>
+
+  <p role="status" id="map-status"></p>
+  <div class="table-shell" id="map-list" <%= maps.length ? '' : 'hidden' %>>
+    <table class="records" aria-label="Maps Lux Atlas Map">
+      <thead>
+        <tr>
+          <th scope="col">Titre et mapId</th>
+          <th scope="col">Chapitres</th>
+          <th scope="col">Cartes</th>
+          <th scope="col">Modifiée le</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% for (const map of maps) { %>
+          <tr>
+            <td class="map-name">
+              <strong><%= map.title %></strong>
+              <div class="map-id">
+                <code><%= map.mapId %></code>
+                <button type="button" class="map-copy" title="Copier le mapId" aria-label="Copier le mapId de <%= map.title %>">
+                  <%- include('../partials/icon', { name: 'copy' }) %>
+                </button>
+              </div>
+            </td>
+            <td data-label="Chapitres"><%= map.chapterCount.toLocaleString('fr-FR') %></td>
+            <td data-label="Cartes"><%= map.cardCount.toLocaleString('fr-FR') %></td>
+            <td data-label="Modifiée le">
+              <time datetime="<%= map.updatedAt.toISOString() %>"><%= dateFormat.format(map.updatedAt) %></time>
+            </td>
+            <td>
+              <div class="map-actions">
+                <a href="<%= origin %>/map/<%= encodeURIComponent(map.mapId) %>" target="_blank" rel="noopener noreferrer"
+                   aria-label="Ouvrir <%= map.title %> dans un nouvel onglet">
+                  Ouvrir <%- include('../partials/icon', { name: 'external' }) %>
+                </a>
+                <button type="button" class="map-delete" aria-haspopup="dialog" aria-label="Supprimer <%= map.title %>">
+                  <%- include('../partials/icon', { name: 'trash' }) %> Supprimer
+                </button>
+              </div>
+            </td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+  <p class="no-data" id="map-empty" <%= maps.length ? 'hidden' : '' %>>Aucune map enregistrée.</p>
+
+  <dialog id="map-confirm" aria-labelledby="map-question" aria-describedby="map-title map-identifier map-warning">
+    <h2 id="map-question">Supprimer cette map ?</h2>
+    <strong id="map-title"></strong>
+    <code id="map-identifier"></code>
+    <p id="map-warning">La map, tous ses chapitres et toutes ses cartes seront définitivement supprimés.</p>
+    <p id="map-error" role="alert"></p>
+    <div class="fi-modal-actions">
+      <button type="button" class="fi-btn fi-btn-cancel" id="map-cancel" autofocus>Annuler</button>
+      <button type="button" class="fi-btn" id="map-remove">Supprimer</button>
+      <a class="fi-btn" id="map-refresh" href="/dashboard/luxatlasmap" hidden>Actualiser la liste</a>
+    </div>
+  </dialog>
+</main>
+<script src="/js/atlas.js" defer></script>
+<%- include('../partials/footer') %>

@@ -1,125 +1,58 @@
-<%- include('../partials/header') %>
-<%- include('../partials/home-hero') %>
+<%- include('../partials/header', { active: 'grid' }) %>
 
-  <!-- Stats -->
-  <div class="stats">
-    <div class="stat-card">
-      <span class="stat-card-num"><%= totalVisits.toLocaleString('fr-FR') %></span>
-      <span class="stat-card-label">Visites totales</span>
-      <span class="stat-card-delta">+<%= recentVisits %> dernières 24h</span>
-    </div>
-    <div class="stat-card">
-      <span class="stat-card-num"><%= totalEvents.toLocaleString('fr-FR') %></span>
-      <span class="stat-card-label">Events analytics</span>
-      <span class="stat-card-delta">+<%= recentEvents %> dernières 24h</span>
-    </div>
-    <div class="stat-card">
-      <span class="stat-card-num"><%= totalSaves.toLocaleString('fr-FR') %></span>
-      <span class="stat-card-label">Cloud saves</span>
-    </div>
-    <div class="stat-card">
-      <span class="stat-card-num"><%= totalPlayers.toLocaleString('fr-FR') %></span>
-      <span class="stat-card-label">Joueurs</span>
-    </div>
-    <div class="stat-card">
-      <span class="stat-card-num"><%= totalFeatureFlags.toLocaleString('fr-FR') %></span>
-      <span class="stat-card-label">Feature flags</span>
-    </div>
-    <div class="stat-card uptime">
-      <span class="stat-card-num"><span class="stat-dot"></span><%= uptime %></span>
-      <span class="stat-card-label">Uptime serveur</span>
-    </div>
+<main class="content">
+  <header class="panorama">
+    <div class="eyebrow">Back office</div>
+    <h1>Vue d’ensemble</h1>
+    <p><%= today.toLocaleDateString('fr-FR', { dateStyle: 'full', timeZone: 'UTC' }) %></p>
+  </header>
+
+  <div class="metrics">
+    <% for (const [name, path, title, count, recent] of [
+      ['visits', 'visits', 'Visites', totalVisits, recentVisits],
+      ['analytics', 'analytics', 'Événements', totalEvents, recentEvents],
+      ['user', 'saves', 'Joueurs', totalPlayers],
+      ['saves', 'saves', 'Sauvegardes', totalSaves]
+    ]) { %>
+      <a href="/dashboard/<%= path %>" class="metric">
+        <span><%- include('../partials/icon', { name }) %><%= title %></span>
+        <strong><%= count.toLocaleString('fr-FR') %></strong>
+        <% if (recent !== undefined) { %>
+          <small><b>+<%= recent.toLocaleString('fr-FR') %></b> en 24 h</small>
+        <% } %>
+      </a>
+    <% } %>
   </div>
 
-<%- include('../partials/home-tabs', { active: 'pages' }) %>
-
-  <div class="nav-grid">
-
-    <a href="/dashboard/visits" class="nav-card">
-      <div class="nav-card-icon blue">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="20" x2="18" y2="10"/>
-          <line x1="12" y1="20" x2="12" y2="4"/>
-          <line x1="6"  y1="20" x2="6"  y2="14"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <p class="nav-card-title">Statistiques de visites</p>
-        <p class="nav-card-desc">Trafic mensuel par année avec graphiques en barres</p>
-        <p class="nav-card-url">/dashboard/visits</p>
-      </div>
-    </a>
-
-    <a href="/dashboard/analytics" class="nav-card">
-      <div class="nav-card-icon teal">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <p class="nav-card-title">Analytics jeux & sites</p>
-        <p class="nav-card-desc">Suivi d'événements — actions, pays, plateformes, sessions</p>
-        <p class="nav-card-url">/dashboard/analytics</p>
-      </div>
-    </a>
-
-    <a href="/dashboard/rank" class="nav-card">
-      <div class="nav-card-icon amber">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 2l3 6 6 1-4.5 4.5L18 20l-6-3-6 3 1.5-6.5L3 9l6-1z"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <p class="nav-card-title">Rank Submissions</p>
-        <p class="nav-card-desc">Labelled value submissions per user, filtrable par source / userId / valeur</p>
-        <p class="nav-card-url">/dashboard/rank</p>
-      </div>
-    </a>
-
-    <a href="/dashboard/saves" class="nav-card">
-      <div class="nav-card-icon green">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-          <polyline points="17 21 17 13 7 13 7 21"/>
-          <polyline points="7 3 7 8 15 8"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <p class="nav-card-title">Cloud Saves</p>
-        <p class="nav-card-desc">Gestion des sauvegardes joueurs, versions et slots par jeu</p>
-        <p class="nav-card-url">/dashboard/saves</p>
-      </div>
-    </a>
-
-    <a href="/dashboard/feature-interruptors" class="nav-card">
-      <div class="nav-card-icon amber">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M18.36 6.64A9 9 0 1 1 5.64 18.36"/>
-          <circle cx="12" cy="12" r="1"/>
-          <line x1="12" y1="8" x2="12" y2="2"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <p class="nav-card-title">Feature Interruptor</p>
-        <p class="nav-card-desc">Activer / désactiver des fonctionnalités à distance pour vos apps et jeux</p>
-        <p class="nav-card-url">/dashboard/feature-interruptors</p>
-      </div>
-    </a>
-
-    <a href="/health" class="nav-card">
-      <div class="nav-card-icon green">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-          <polyline points="22 4 12 14.01 9 11.01"/>
-        </svg>
-      </div>
-      <div class="nav-card-body">
-        <p class="nav-card-title">Health check</p>
-        <p class="nav-card-desc">Statut du serveur, uptime et environnement en JSON</p>
-        <p class="nav-card-url">/health</p>
-      </div>
-    </a>
-
+  <div class="overview">
+    <section class="week panel">
+      <h2>Activité sur 7 jours</h2>
+      <% for (const [name, label] of [['visits', 'Visites'], ['events', 'Événements']]) {
+        const max = Math.max(...days.map(day => day[name]), 1);
+      %>
+        <input type="radio" name="series" id="<%= name %>" <%= name === 'visits' ? 'checked' : '' %> />
+        <label for="<%= name %>"><%= label %></label>
+        <figure aria-label="<%= label %> par jour, en temps universel">
+          <% for (const day of days) { %>
+            <div class="column" title="<%= day.date.toLocaleDateString('fr-FR', {timeZone:'UTC'}) %>">
+              <strong><%= day[name].toLocaleString('fr-FR', { notation: 'compact' }) %></strong>
+              <span style="height:<%= day[name] / max * 74 %>%"></span>
+              <time datetime="<%= day.date.toISOString().slice(0,10) %>">
+                <%= day.date.toLocaleDateString('fr-FR',{weekday:'short',timeZone:'UTC'}) %>
+              </time>
+            </div>
+          <% } %>
+        </figure>
+      <% } %>
+    </section>
+    <section class="tools panel">
+      <h2>Administration</h2>
+      <a href="/dashboard/rank"><%- include('../partials/icon', { name: 'rank' }) %>Classements</a>
+      <a href="/dashboard/luxatlasmap"><%- include('../partials/icon', { name: 'atlas' }) %>Lux Atlas Map</a>
+      <a href="/dashboard/feature-interruptors"><%- include('../partials/icon', { name: 'flags' }) %>Fonctionnalités <span><%= totalFeatureFlags %></span></a>
+      <a href="/api"><%- include('../partials/icon', { name: 'api' }) %>Console API</a>
+      <a href="/health"><%- include('../partials/icon', { name: 'server' }) %>Serveur <span><%= uptime %></span></a>
+    </section>
   </div>
-
+</main>
 <%- include('../partials/footer') %>

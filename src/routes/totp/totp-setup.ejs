@@ -1,89 +1,26 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Configuration TOTP — Lux Anima Studio</title>
-  <link rel="stylesheet" href="/css/style.css" />
-</head>
-<body class="centered">
+<%- include('../partials/auth-header', {
+  title: 'Première connexion',
+  description: needToken
+    ? 'Entrez le jeton de configuration pour associer votre application d’authentification.'
+    : 'Scannez ce QR code avec votre application d’authentification, puis saisissez le code à 6 chiffres.'
+}) %>
 
-  <div class="card">
-    <div class="card-icon">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-      </svg>
+<% if (error) { %><p role="alert" class="error"><%= error %></p><% } %>
+<form method="POST" action="/totp/setup" autocomplete="off">
+  <% if (needToken) { %>
+    <label for="token">Jeton de configuration</label>
+    <input type="password" id="token" name="token" maxlength="200" required autofocus />
+  <% } else { %>
+    <div class="setup-key">
+      <img src="<%= qrDataUrl %>" alt="QR code TOTP" width="158" height="158" />
+      <details>
+        <summary>Saisir la clé manuellement</summary>
+        <code><%= secret %></code>
+      </details>
     </div>
+    <%- include('../partials/identity') %>
+  <% } %>
+  <button type="submit">Continuer <%- include('../partials/icon', { name: 'arrow' }) %></button>
+</form>
 
-    <h1>Configuration TOTP</h1>
-
-    <% if (needToken) { %>
-      <p class="subtitle">
-        Entrez le jeton de configuration pour initialiser l'authentification.
-        Il ne se transmet pas dans l'adresse de la page.
-      </p>
-
-      <% if (typeof error !== 'undefined' && error) { %>
-        <div class="error"><%= error %></div>
-      <% } %>
-
-      <form method="POST" action="/totp/setup" autocomplete="off">
-        <label for="token">Jeton de configuration</label>
-        <input
-          type="password"
-          id="token"
-          name="token"
-          maxlength="200"
-          required
-          autofocus
-        />
-        <button type="submit">Continuer</button>
-      </form>
-    <% } else { %>
-      <p class="subtitle">
-        Scannez le QR code ci-dessous avec votre application d'authentification
-        (Google Authenticator, Authy, etc.) puis entrez le code pour activer la protection.
-      </p>
-
-      <div class="qr-wrapper">
-        <img src="<%= qrDataUrl %>" alt="QR Code TOTP" />
-      </div>
-
-      <div class="secret-label">Clé secrète (saisie manuelle)</div>
-      <div class="secret-box"><%= secret %></div>
-
-      <% if (typeof error !== 'undefined' && error) { %>
-        <div class="error"><%= error %></div>
-      <% } %>
-
-      <form method="POST" action="/totp/setup" autocomplete="off">
-        <label for="username">Nom d'utilisateur</label>
-        <input
-          type="text"
-          id="username"
-          name="username"
-          maxlength="100"
-          value="<%= typeof username !== 'undefined' ? username : '' %>"
-          required
-          autofocus
-        />
-        <label for="code">Code de vérification</label>
-        <input
-          type="text"
-          id="code"
-          name="code"
-          class="otp-input"
-          placeholder="000000"
-          maxlength="6"
-          pattern="[0-9]{6}"
-          inputmode="numeric"
-          required
-        />
-        <button type="submit">Activer le TOTP</button>
-      </form>
-    <% } %>
-  </div>
-
-</body>
-</html>
+<%- include('../partials/auth-footer', { step: 1 }) %>
